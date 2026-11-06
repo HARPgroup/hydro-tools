@@ -2,7 +2,7 @@
 #' Watershed Model Node data object
 #' @title ModelElementBase
 #' @description Utility class for interacting with a watershed feature/model combo
-#' @details . This R6 object has standard methods for managing the data and meta
+#' @details This R6 object has standard methods for managing the data and meta
 #'   data related to OWS model data. These objects may be initialized with OWS
 #'   model data. The objects will store relevant model data and has methods to
 #'   load related feautre or model data.
@@ -13,8 +13,19 @@
 #'   elements in datasource
 #' @param ds_om RomDataSource for legacy model connection (optional)
 #' @return R6Class of type ModelElementBase
-#' @seealso NA
-#' @examples NA
+#' @examples \dontrun{
+#' #Model element base for Town of Amherst:
+#' library(hydrotools)
+#' basepath <- '/var/www/R'
+#' source(paste0(basepath,'/config.R'))
+#' 
+#' toa_obj <- ModelElementBase$new(
+#'   config = list(version = 'vahydro-1.0', hydroid = 72446),
+#'   ds = ds, ds_om = ds_model
+#' )
+#' toa_obj$load_json_model()
+#' rundata <- toa_obj$get_run_data(600, outaszoo = FALSE, ds_om = ds_model)
+#' }
 #' @export ModelElementBase
 ModelElementBase <- R6Class(
   "ModelElementBase",
@@ -215,19 +226,21 @@ ModelElementBase <- R6Class(
     #'   download from OM server
     #' @param outaszoo boolean return as a zoo timeseries with numeric mode if TRUE,
     #'   or as data frame if FALSE. Default is TRUE.
-    #' @param ds datasource for querying model databases
+    #' @param ds_om RomDataSource for querying model databases to identify run
+    #'   log file location
     #' @return timeseries of run file as either data frame or zoo depending on
     #'   user input
     get_run_data = function(
       runid, cached = FALSE, hydrowarmup = TRUE, cleanup = FALSE, outaszoo = TRUE,
-      ds = FALSE
+      ds_om = FALSE
       ) {
       if (!is.na(self$elementid)) {
         self$prop <- RomProperty$new(self$ds,list(pid=self$pid), TRUE)
       }
-      dat <- hydrotools::om_get_rundata(self$elementid, runid, site = self$site,
-                           cached = cached, hydrowarmup = hydrowarmup,
-                           cleanup = cleanup,  outaszoo = outaszoo, ds = self$ds_om)
+      dat <- hydrotools::om_get_rundata(
+        self$elementid, runid, site = self$site,
+        cached = cached, hydrowarmup = hydrowarmup,
+        cleanup = cleanup,  outaszoo = outaszoo, ds_om = self$ds_om)
       return(dat)
     },
     

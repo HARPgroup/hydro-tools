@@ -12,16 +12,25 @@ Utility class for interacting with a watershed feature/model combo
 \details{
 Watershed Model Node data object
 
-. This R6 object has standard methods for managing the data and meta
+This R6 object has standard methods for managing the data and meta
 data related to OWS model data. These objects may be initialized with OWS
 model data. The objects will store relevant model data and has methods to
 load related feautre or model data.
 }
 \examples{
-NA
+\dontrun{
+#Model element base for Town of Amherst:
+library(hydrotools)
+basepath <- '/var/www/R'
+source(paste0(basepath,'/config.R'))
+
+toa_obj <- ModelElementBase$new(
+  config = list(version = 'vahydro-1.0', hydroid = 72446),
+  ds = ds, ds_om = ds_model
+)
+toa_obj$load_json_model()
+rundata <- toa_obj$get_run_data(600, outaszoo = FALSE, ds_om = ds_model)
 }
-\seealso{
-NA
 }
 \section{Public fields}{
   \if{html}{\out{<div class="r6-fields">}}
@@ -239,7 +248,7 @@ data frame depending on user request
   hydrowarmup = TRUE,
   cleanup = FALSE,
   outaszoo = TRUE,
-  ds = FALSE
+  ds_om = FALSE
 )}
     \if{html}{\out{</div>}}
   }
@@ -258,7 +267,8 @@ the cached argument? If this is TRUE, the .log files will be deleted after
 download from OM server}
       \item{\code{outaszoo}}{boolean return as a zoo timeseries with numeric mode if TRUE,
 or as data frame if FALSE. Default is TRUE.}
-      \item{\code{ds}}{datasource for querying model databases}
+      \item{\code{ds_om}}{RomDataSource for querying model databases to identify run
+log file location}
     }
     \if{html}{\out{</div>}}
   }

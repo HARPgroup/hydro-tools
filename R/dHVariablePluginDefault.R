@@ -117,7 +117,7 @@ dHVariablePluginDefault <- R6Class(
       }
       from_list$propname = om_list$name
       for (n in self$om_codenames()) {
-        if (!is.null(om_list[[n]])) {
+        if (!is.na(om_list[[n]])) {
           from_list[[n]] = list(
             propname = n,
             propvalue = NULL,
@@ -770,7 +770,7 @@ dHOMWaterSystemFlowBy <- R6Class(
       export[['enable_cfb']] <- NULL
       export[['cfb_var']] <- NULL
       export[['cfb_condition']] <- NULL
-      export[['flowby_eqn']] <- dHOMEquation$new()$exportOpenMIbase(entity$get_prop("flowby_eqn"))
+      export[['flowby_eqn']] <- dHOMEquation$new()$exportOpenMIBase(entity$get_prop("flowby_eqn"))
       return(export)
     },
     #' @return names that come from json as string values
