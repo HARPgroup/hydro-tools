@@ -34,6 +34,8 @@ params:
   cu_threshold: [-10.0, -20.0, -30.0]
   drop_cache: FALSE
   lowflow_year_zoom: [1999, 2002, 2023]
+editor_options: 
+  chunk_output_type: console
 ---
 
 ```{r setup, include=FALSE}
@@ -98,7 +100,7 @@ if (!is.logical(model_output_file)) {
   model_flows <- zoo(as.numeric(as.character( model_data[,model_qvar] )), order.by = make_datetime(model_data$year, model_data$month, model_data$day, as.integer(model_data$hour)) )
 } else {
   # standard OM output
-  model_data <- om_get_rundata(elid, runid, site=omsite)
+  model_data <- om_get_rundata(elid, runid, site=omsite,ds_om = ds_om)
   model_flows <- zoo(as.numeric(as.character( model_data[,model_qvar] )), order.by = index(model_data) );
 }
 # mstart <- as.Date(min(index(model_flows)))

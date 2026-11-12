@@ -767,9 +767,9 @@ dHOMWaterSystemFlowBy <- R6Class(
       #Also export the equation as an equation
       # export[['matrix']] <- export[['storage_stage_area']][['matrix']]
       #Remove the original list
-      export[['enable_cfb']] <- NULL
-      export[['cfb_var']] <- NULL
-      export[['cfb_condition']] <- NULL
+      # export[['enable_cfb']] <- NULL
+      # export[['cfb_var']] <- NULL
+      # export[['cfb_condition']] <- NULL
       export[['flowby_eqn']] <- dHOMEquation$new()$exportOpenMIBase(entity$get_prop("flowby_eqn"))
       return(export)
     },

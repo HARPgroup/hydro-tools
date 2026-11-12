@@ -62,6 +62,6 @@ source(paste0(basepath,'/config.R'))
 rundata_600 <- fn_get_runfile(
    elementid = 220355, runid = 600, scenid = 37, 
    site = "https://deq1.bse.vt.edu:443", outaszoo = FALSE,
-    cleanup = TRUE, ds_om = ds_model)
+    cleanup = TRUE, ds_om = ds_om)
 }
 }

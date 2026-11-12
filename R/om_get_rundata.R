@@ -30,7 +30,7 @@
 #' #Get data for run 600 for the Town of Amherst
 #' basepath <- '/var/www/R'
 #' source(paste0(basepath,'/config.R'))
-#' om_get_rundata(220355, 600, site = omsite, ds_om = ds_model)
+#' om_get_rundata(220355, 600, site = omsite, ds_om = ds_om)
 #' }
 om_get_rundata <- function(elid, runid, site='https://deq1.bse.vt.edu:443',
                            cached=FALSE, hydrowarmup=TRUE,

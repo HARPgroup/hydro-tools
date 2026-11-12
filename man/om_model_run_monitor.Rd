@@ -4,10 +4,10 @@
 \alias{om_model_run_monitor}
 \title{List of models that have been run or are running}
 \usage{
-om_model_run_monitor(ds_model, minspast = 60, elids = FALSE, limit = 100)
+om_model_run_monitor(ds_om, minspast = 60, elids = FALSE, limit = 100)
 }
 \arguments{
-\item{ds_model}{RomDataSource connectio to model runtime database}
+\item{ds_om}{RomDataSource connectio to model runtime database}
 
 \item{minspast}{integer, number of minutes from present to limit results}
 

@@ -29,7 +29,7 @@ ds,list(
  bundle='watershed', 
  ftype='vahydro', 
  version="vahydro-1.0"),
- ds_om=ds_model
+ ds_om=ds_om
  )
  }
 }

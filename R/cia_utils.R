@@ -83,14 +83,14 @@ om_find_dh_elid <- function(elid, ds) {
 #' @name om_model_run_monitor
 #' @title List of models that have been run or are running
 #' @description Finds the model, and its parent feature or prop given an OM elementid
-#' @param ds_model RomDataSource connectio to model runtime database
+#' @param ds_om RomDataSource connectio to model runtime database
 #' @param minspast integer, number of minutes from present to limit results
 #' @param elids Desired elementid(s) FALSE retrieves all
 #' @param limit total number of records to return
 #' @importFrom gsubfn fn
 #' @return data frame of info about the target elementid
 #' @export om_model_run_monitor
-om_model_run_monitor <- function(ds_model, minspast=60, elids = FALSE, limit = 100) {
+om_model_run_monitor <- function(ds_om, minspast=60, elids = FALSE, limit = 100) {
   status_sql = "select a.elementid, a.elemname, b.status_mesg, b.runid, b.host, b.last_updated, 
        CASE 
          WHEN report is NULL THEN  
@@ -114,7 +114,7 @@ om_model_run_monitor <- function(ds_model, minspast=60, elids = FALSE, limit = 1
   message(status_sql)
   status_recs = sqldf::sqldf(
     status_sql,
-    connection = ds_model$connection
+    connection = ds_om$connection
   )
   return(status_recs)
 }

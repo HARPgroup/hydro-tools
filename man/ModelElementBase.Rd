@@ -26,10 +26,10 @@ source(paste0(basepath,'/config.R'))
 
 toa_obj <- ModelElementBase$new(
   config = list(version = 'vahydro-1.0', hydroid = 72446),
-  ds = ds, ds_om = ds_model
+  ds = ds, ds_om = ds_om
 )
 toa_obj$load_json_model()
-rundata <- toa_obj$get_run_data(600, outaszoo = FALSE, ds_om = ds_model)
+rundata <- toa_obj$get_run_data(600, outaszoo = FALSE, ds_om = ds_om)
 }
 }
 \section{Public fields}{

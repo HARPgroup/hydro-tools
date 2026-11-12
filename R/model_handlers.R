@@ -21,10 +21,10 @@
 #' 
 #' toa_obj <- ModelElementBase$new(
 #'   config = list(version = 'vahydro-1.0', hydroid = 72446),
-#'   ds = ds, ds_om = ds_model
+#'   ds = ds, ds_om = ds_om
 #' )
 #' toa_obj$load_json_model()
-#' rundata <- toa_obj$get_run_data(600, outaszoo = FALSE, ds_om = ds_model)
+#' rundata <- toa_obj$get_run_data(600, outaszoo = FALSE, ds_om = ds_om)
 #' }
 #' @export ModelElementBase
 ModelElementBase <- R6Class(
@@ -486,7 +486,7 @@ ModelElementBase <- R6Class(
 #'  bundle='watershed', 
 #'  ftype='vahydro', 
 #'  version="vahydro-1.0"),
-#'  ds_om=ds_model
+#'  ds_om=ds_om
 #'  )
 #'  }
 #' @export WatershedModelNode
@@ -562,7 +562,7 @@ WatershedModelNode <- R6Class(
       #if ('1. Local Runoff Inflows' %in% names(self$json)) {
       #  ro = find_name(self$json, '1. Local Runoff Inflows')
       #}
-      # query ds_model for
+      # query ds_om for
       if (!is.logical(self$ds_om)) {
         exclude_custom1 = "cova_upstream"
         include_children = 1
@@ -718,7 +718,7 @@ WaterSupplyElement <- R6Class(
       #if ('1. Local Runoff Inflows' %in% names(self$json)) {
       #  ro = find_name(self$json, '1. Local Runoff Inflows')
       #}
-      # query ds_model for
+      # query ds_om for
       if (!is.logical(self$ds_om)) {
         exclude_custom1 = "cova_upstream"
         include_children = 1

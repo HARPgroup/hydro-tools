@@ -168,7 +168,7 @@ fn_get_runfile_info <- function(
 #' rundata_600 <- fn_get_runfile(
 #'    elementid = 220355, runid = 600, scenid = 37, 
 #'    site = "https://deq1.bse.vt.edu:443", outaszoo = FALSE,
-#'     cleanup = TRUE, ds_om = ds_model)
+#'     cleanup = TRUE, ds_om = ds_om)
 #' }
 fn_get_runfile <- function(
   elementid = -1, runid = -1, scenid = 37,

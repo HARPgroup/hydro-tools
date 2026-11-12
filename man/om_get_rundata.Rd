@@ -61,6 +61,6 @@ character and date fields will be set to NA.
 #Get data for run 600 for the Town of Amherst
 basepath <- '/var/www/R'
 source(paste0(basepath,'/config.R'))
-om_get_rundata(220355, 600, site = omsite, ds_om = ds_model)
+om_get_rundata(220355, 600, site = omsite, ds_om = ds_om)
 }
 }

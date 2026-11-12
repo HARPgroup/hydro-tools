@@ -109,6 +109,9 @@ Brendan Brogan ([brendan.brogan\@deq.virginia.gov](mailto:brendan.brogan@deq.vir
 This package is in active development.
 
 ## Release notes
+### 1.2.11 11/12/2026
+1. Updated package to consistently use `ds_om` to refer to the WSPA model database.
+
 ### 1.2.10 10/27/2026
 1. `nhdPlusRouting` R6 object is now exported and allows users to quickly find
 relevant baseline metrics and intakes in a given area to perform basic desktop
