@@ -107,7 +107,13 @@ provided ds using the \code{handle_config()}, \code{get_feature()} and
 that are described in \code{?ModelElementBase}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{ModelElementBase$new(ds, config = list(), ds_om = NA, site = omsite)}
+    \preformatted{ModelElementBase$new(
+  ds,
+  config = list(),
+  ds_om = NA,
+  site = omsite,
+  load_json = FALSE
+)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -123,6 +129,8 @@ users model and feature}
       \item{\code{ds_om}}{RomDataSource object pointing to OM (optional)}
       \item{\code{site}}{URI base for the legacy model scripts assumes global var
 omsite exists for default (as often created in DEQ config files)}
+      \item{\code{load_json}}{Logical, default FALSE. Should the method
+\code{get_json_model()} be called on initialize?}
     }
     \if{html}{\out{</div>}}
   }
@@ -286,7 +294,8 @@ user input
 source to get model json from this object's PID field. Stores the json
 as a field on this object. This method will then try to populate the
 elementid and riverseg fields on this object based on values in the
-JSON, if they exist
+JSON, if they exist. If its a list, the value will be set in
+alphabetical order on the object
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ModelElementBase$load_json_model()}
@@ -361,9 +370,9 @@ readible list to return to the use
 \if{latex}{\out{\hypertarget{method-ModelElementBase-om_element_tree}{}}}
 \subsection{\code{ModelElementBase$om_element_tree()}}{
   Returns all model elementids that are upstream and
-optionally downstream of the target model. These VAHydro OM elementids
-can be used to identify related models within a modelElementBase()
-object
+optionally downstream of the target model with linktypes of 1 (no
+virutal or file links). These VAHydro OM elementids can be used to
+identify related models within a modelElementBase() object
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ModelElementBase$om_element_tree(

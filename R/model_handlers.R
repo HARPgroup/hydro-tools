@@ -86,8 +86,14 @@ ModelElementBase <- R6Class(
     #' @param ds_om RomDataSource object pointing to OM (optional)
     #' @param site URI base for the legacy model scripts assumes global var
     #'   omsite exists for default (as often created in DEQ config files)
+    #' @param load_json Logical, default FALSE. Should the method 
+    #' \code{get_json_model()} be called on initialize?
     #' @return object instance
-    initialize = function(ds, config = list(), ds_om=NA, site=omsite) {
+    initialize = function(
+      ds, config = list(),
+      ds_om = NA, site = omsite,
+      load_json = FALSE
+    ) {
       #message("Created plugin")
       self$ds = ds
       self$ds_om = ds_om
@@ -96,6 +102,10 @@ ModelElementBase <- R6Class(
       self$get_feature()
       self$get_model()
       self$get_om_model()
+      
+      if(load_json){
+        json <- self$get_json_model()
+      }
     },
     #' @description
     #' Parse the user provided config list to define essential fields to be used
@@ -248,11 +258,13 @@ ModelElementBase <- R6Class(
     #'   source to get model json from this object's PID field. Stores the json
     #'   as a field on this object. This method will then try to populate the
     #'   elementid and riverseg fields on this object based on values in the
-    #'   JSON, if they exist
+    #'   JSON, if they exist. If its a list, the value will be set in
+    #'   alphabetical order on the object
     #' @return Nothing
     load_json_model = function() {
-      self$json = self$ds$get_json_prop(self$get_model_pid())
+      self$json <- self$ds$get_json_prop(self$get_model_pid())
       if (typeof(self$json) == "list") {
+        self$json <- self$json[order(names(self$json))]
         if ("om_element_connection" %in% names(self$json)) {
           self$elementid <- self$json$om_element_connection$value
         }
@@ -372,9 +384,9 @@ ModelElementBase <- R6Class(
       return(exp)
     },
     #' @description Returns all model elementids that are upstream and
-    #'   optionally downstream of the target model. These VAHydro OM elementids
-    #'   can be used to identify related models within a modelElementBase()
-    #'   object
+    #'   optionally downstream of the target model with linktypes of 1 (no
+    #'   virutal or file links). These VAHydro OM elementids can be used to
+    #'   identify related models within a modelElementBase() object
     #' @param elementid target OM elementid to build the tree off of (e.g. the container to search)
     #' @param include_children recurse through children? default = 1
     #' @param max_recursion_level integer how far to search if include_children = 1
@@ -387,36 +399,43 @@ ModelElementBase <- R6Class(
       if (elementid == FALSE) {
         elementid = self$elementid
       }
-      sql=paste0(
+      sql <- paste0(
         "WITH RECURSIVE element_tree AS (
-              SELECT p.*, 0 AS level, e.custom1, e.elemname
-              FROM map_model_linkages as p
-              left outer join scen_model_element as e
-              on (
-                e.elementid = p.src_id
-              )
-              WHERE p.dest_id = ", elementid, "
-                AND linktype = 1
-              UNION
-              SELECT c.*, p.level + 1 as level, e.custom1, e.elemname
-              FROM map_model_linkages as c
-              left outer join scen_model_element as e
-              on (
-                e.elementid = c.src_id
-              )
-              inner join element_tree as p
-              on (c.dest_id = p.src_id and c.linktype = 1 and ",
-        include_children, " = 1)
-              WHERE ( (e.custom1 <> '", exclude_custom1, "') 
-                OR ('", exclude_custom1, "' = '-1') )
-            )
-          SELECT src_id, elemname from element_tree
-          WHERE ((level <= ", max_recursion_level, ") OR (", max_recursion_level, " = -1))
-              AND ( (custom1 = '", target_custom1, "') 
-                OR ('", target_custom1, "' = '-1') );"
+           SELECT p.*, 1 AS level, e.custom1, e.elemname
+           FROM map_model_linkages as p
+           LEFT JOIN scen_model_element as e
+           ON ( e.elementid = p.src_id )
+           WHERE p.dest_id = ", elementid, "
+             AND linktype = 1
+           UNION
+           SELECT c.*, p.level + 1 as level, e.custom1, e.elemname
+           FROM map_model_linkages as c
+           LEFT JOIN scen_model_element as e
+           ON ( e.elementid = c.src_id )
+           INNER JOIN element_tree as p
+           ON (c.dest_id = p.src_id and c.linktype = 1 and ",
+             include_children, " = 1)
+           WHERE ( (e.custom1 <> '", exclude_custom1, "') 
+               OR ('", exclude_custom1, "' = '-1') )
+         ), 
+         src_prop as (
+           SELECT 0 AS level, src.src_id, src.dest_id, e.custom1, e.elemname
+           FROM map_model_linkages as src
+           LEFT JOIN scen_model_element as e
+           ON ( e.elementid = src.src_id )
+           WHERE src.src_id = ", elementid, "
+             AND linktype = 1
+         )
+         SELECT level, src_id, dest_id, elemname
+         FROM element_tree
+         UNION 
+         SELECT level, src_id, dest_id, elemname FROM src_prop
+         WHERE ((level <= ", max_recursion_level, ") OR (", max_recursion_level, " = -1))
+           AND ( (custom1 = '", target_custom1, "') 
+           OR ('", target_custom1, "' = '-1') );"
       )
       message(sql)
-      elids = sqldf::sqldf(sql, connection=self$ds_om$connection)
+      elids <- DBI::dbGetQuery(statement = sql, conn =self$ds_om$connection)
       return(elids)
     },
     #' @description Render the CIA brief with basic parameters set by user for
@@ -546,9 +565,12 @@ WatershedModelNode <- R6Class(
     #' @param ds_om RomDataSource object pointing to OM (optional)
     #' @param site URI base for the legacy model scripts assumes global var
     #'   omsite exists for default (as often created in DEQ config files)
+    #' @param load_json Logical, default FALSE. Should the method 
+    #' \code{get_json_model()} be called on initialize?
     #' @return object instance
-    initialize = function(ds, config = list(), ds_om=NA, site=omsite) {
-      super$initialize(ds, config, ds_om, site=omsite)
+    initialize = function(ds, config = list(), ds_om=NA, site=omsite, 
+                          load_json = FALSE) {
+      super$initialize(ds, config, ds_om, site=omsite, load_json = load_json)
     },
     #' @description
     #' Based on the rocode field (default is cbp6_lrseg), return a list of model
@@ -680,7 +702,25 @@ WatershedModelNode <- R6Class(
 #' @param ds_om RomDataSource for legacy model connection (optional)
 #' @return R6Class of type WaterSupplyElement
 #' @seealso WatershedModelNode
-#' @examples NA
+#' @examples \dontrun{
+#' 
+#' library(hydrotools)
+#'basepath <- '/var/www/R'
+#'source(paste0('/var/www/R','/config.R'))
+#'#Load ACSA Model:
+#'model_obj <- hydrotools::WaterSupplyElement$new(
+#'  ds, ds_om = ds_om,
+#'  config = list(
+#'    pid = 8192075, 
+#'    model_version = "vahydro-1.0"),
+#'  site = omsite)
+#'
+#'model_obj$load_json_model()
+#'View(model_obj$json)
+#'model_obj$elementid
+#'
+#'ac_600 <- model_obj$get_run_data(runid = 600,outaszoo = FALSE, ds_om = ds_om)
+#'  }
 #' @export WaterSupplyElement
 WaterSupplyElement <- R6Class(
   "WaterSupplyElement",
@@ -702,9 +742,12 @@ WaterSupplyElement <- R6Class(
     #' @param ds_om RomDataSource object pointing to OM (optional)
     #' @param site URI base for the legacy model scripts assumes global var
     #'   omsite exists for default (as often created in DEQ config files)
+    #' @param load_json Logical, default FALSE. Should the method 
+    #' \code{get_json_model()} be called on initialize?
     #' @return object instance
-    initialize = function(ds, config = list(), ds_om=NA, site=omsite) {
-      super$initialize(ds, config, ds_om, site=omsite)
+    initialize = function(ds, config = list(), ds_om=NA, site=omsite,
+      load_json = FALSE) {
+    super$initialize(ds, config, ds_om, site=omsite, load_json = load_json)
     },
     #' @description
     #' Based on the rocode field (default is cbp6_lrseg), return a list of model
@@ -827,10 +870,13 @@ HydroImpoundment <- R6Class(
     #'   users model and feature
     #' @param ds_om RomDataSource object pointing to OM (optional)
     #' @param site URI base for the legacy model scripts assumes global var
-    #'   omsite exists for default (
+    #'   omsite exists for default
+    #' @param load_json Logical, default FALSE. Should the method 
+    #' \code{get_json_model()} be called on initialize?
     #' @return object instance
-    initialize = function(ds, config = list(), ds_om=NA, site=omsite) {
-      super$initialize(ds, config, ds_om, site=omsite)
+    initialize = function(ds, config = list(), ds_om=NA, site=omsite,
+                          load_json = FALSE) {
+      super$initialize(ds, config, ds_om, site=omsite, load_json = load_json)
     },
     #' @param storage lookup/interpolate by storage
     #' @param stage lookup/interpolate by stage

@@ -115,7 +115,13 @@ This object will also have numerous methods that are described in
 \code{?WatershedModelNode()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{WatershedModelNode$new(ds, config = list(), ds_om = NA, site = omsite)}
+    \preformatted{WatershedModelNode$new(
+  ds,
+  config = list(),
+  ds_om = NA,
+  site = omsite,
+  load_json = FALSE
+)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -131,6 +137,8 @@ users model and feature}
       \item{\code{ds_om}}{RomDataSource object pointing to OM (optional)}
       \item{\code{site}}{URI base for the legacy model scripts assumes global var
 omsite exists for default (as often created in DEQ config files)}
+      \item{\code{load_json}}{Logical, default FALSE. Should the method
+\code{get_json_model()} be called on initialize?}
     }
     \if{html}{\out{</div>}}
   }

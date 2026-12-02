@@ -109,6 +109,15 @@ Brendan Brogan ([brendan.brogan\@deq.virginia.gov](mailto:brendan.brogan@deq.vir
 This package is in active development.
 
 ## Release notes
+### 1.2.12 12/02/2026
+1. Updated `get_json_model()` method on `ModelElementBase` to ensure json can be
+loaded on initialize and will be returned in alphabetical order of its names, if
+a list
+2. Added additional fields to the data.frame returned by
+`ModelElementBase$om_element_tree()`
+3. Added a `save_geofield()` method to `RomFeature` to allow for easy geometry
+updates in dbase
+
 ### 1.2.11 11/12/2026
 1. Updated package to consistently use `ds_om` to refer to the WSPA model database.
 

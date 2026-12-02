@@ -205,7 +205,8 @@ RomFeature <- R6Class(
     #' push_remote by first getting all fields via \code{self$to_list()} and
     #' then subsequently using the \code{self$datasource$post()} as described in
     #' \code{RomDataSource()}
-    #' @param push_remote update locally only or push to remote database
+    #' @param push_remote Logical, default FALSE. Should update only affect
+    #'   local object or push to remote database (TRUE)?
     #' @return NULL
     save = function(push_remote=FALSE) {
       # object class responsibilities
@@ -221,6 +222,52 @@ RomFeature <- R6Class(
           self$hydroid = hydroid
         }
       }
+    },
+    #' @description
+    #' Save updates to feature geometry by updating the appropriate field
+    #' information using \code{RomEntity$save_field()} and custom SQL handlers
+    #' @param wkt Character. A string of valid well-known text that represents
+    #'   the feature's geometry to be saved
+    #' @param push_remote Logical, default FALSE. Should update only affect
+    #'   local object or push to remote database (TRUE)?
+    #' @return NULL
+    save_geofield = function(wkt, push_remote = FALSE){
+      # Update Feature ####
+      #Create an SF geometry based on the lat/long of the facility in CEDS
+      fdat <- data.frame(wkt = wkt)
+      newGeom <- sf::st_as_sf(fdat, wkt = 'wkt', crs = self$geom_CRS)
+      #Set the geometry and get a bounding box for field_data_dh_geofield
+      self$geom <- newGeom
+      ffbb <- sf::st_bbox(self$geom)
+      #Set a query that will store the PostGIS binary when executed on the server
+      dh_geofield_geom = paste0(
+        "st_setsrid(ST_GeomFromText('", fdat$wkt, "'), ",self$geom_CRS,")"
+      )
+      
+      value_pairs = list(
+        entity_id = self$hydroid,
+        entity_type = 'dh_feature',
+        dh_geofield_left = ffbb$xmin,
+        dh_geofield_right = ffbb$xmax,
+        dh_geofield_bottom = ffbb$ymin,
+        dh_geofield_top = ffbb$ymax,
+        dh_geofield_geo_type = as.character(sf::st_geometry_type(self$geom))
+      )
+      #Save the new geometry and metadata
+      self$save_field(class_field_name = "bundle",
+                         field_table = "field_data_dh_geofield", 
+                         value_pairs = value_pairs,
+                         pkeys=c('entity_type', 'entity_id'))
+      #Update the dh_geofield_geom field with PostGIS binary
+      geom_sql <- paste0(
+        "update field_data_dh_geofield set dh_geofield_geom = ", 
+        dh_geofield_geom, 
+        " where entity_type = 'dh_feature' AND entity_id = ", self$hydroid
+      )
+      
+      DBI::dbGetQuery(
+        statement = geom_sql, conn=self$datasource$connection
+      )
     },
     #' @description Find target entities via spatial query of this RomFeature
     #' @param target_entity what type to relate to (default dh_feature)

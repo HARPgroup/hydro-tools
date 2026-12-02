@@ -20,7 +20,25 @@ feautre or model data. Inherits additional methods and fields from
 \code{ModelElementBase()}.
 }
 \examples{
-NA
+\dontrun{
+
+library(hydrotools)
+basepath <- '/var/www/R'
+source(paste0('/var/www/R','/config.R'))
+#Load ACSA Model:
+model_obj <- hydrotools::WaterSupplyElement$new(
+ ds, ds_om = ds_om,
+ config = list(
+   pid = 8192075, 
+   model_version = "vahydro-1.0"),
+ site = omsite)
+
+model_obj$load_json_model()
+View(model_obj$json)
+model_obj$elementid
+
+ac_600 <- model_obj$get_run_data(runid = 600,outaszoo = FALSE, ds_om = ds_om)
+ }
 }
 \seealso{
 WatershedModelNode
@@ -65,7 +83,13 @@ method. This object will also have numerous methods that are described in
 \code{?WaterSupplyElement()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{WaterSupplyElement$new(ds, config = list(), ds_om = NA, site = omsite)}
+    \preformatted{WaterSupplyElement$new(
+  ds,
+  config = list(),
+  ds_om = NA,
+  site = omsite,
+  load_json = FALSE
+)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -81,6 +105,8 @@ users model and feature}
       \item{\code{ds_om}}{RomDataSource object pointing to OM (optional)}
       \item{\code{site}}{URI base for the legacy model scripts assumes global var
 omsite exists for default (as often created in DEQ config files)}
+      \item{\code{load_json}}{Logical, default FALSE. Should the method
+\code{get_json_model()} be called on initialize?}
     }
     \if{html}{\out{</div>}}
   }

@@ -90,6 +90,7 @@ field to SF?}
     \item \href{#method-RomFeature-get_mps}{\code{RomFeature$get_mps()}}
     \item \href{#method-RomFeature-add_mp}{\code{RomFeature$add_mp()}}
     \item \href{#method-RomFeature-save}{\code{RomFeature$save()}}
+    \item \href{#method-RomFeature-save_geofield}{\code{RomFeature$save_geofield()}}
     \item \href{#method-RomFeature-find_spatial_relations}{\code{RomFeature$find_spatial_relations()}}
     \item \href{#method-RomFeature-get_raster_ts}{\code{RomFeature$get_raster_ts()}}
     \item \href{#method-RomFeature-wkt_to_sf}{\code{RomFeature$wkt_to_sf()}}
@@ -293,7 +294,34 @@ then subsequently using the \code{self$datasource$post()} as described in
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{push_remote}}{update locally only or push to remote database}
+      \item{\code{push_remote}}{Logical, default FALSE. Should update only affect
+local object or push to remote database (TRUE)?}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    NULL
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RomFeature-save_geofield"></a>}}
+\if{latex}{\out{\hypertarget{method-RomFeature-save_geofield}{}}}
+\subsection{\code{RomFeature$save_geofield()}}{
+  Save updates to feature geometry by updating the appropriate field
+information using \code{RomEntity$save_field()} and custom SQL handlers
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RomFeature$save_geofield(wkt, push_remote = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{wkt}}{Character. A string of valid well-known text that represents
+the feature's geometry to be saved}
+      \item{\code{push_remote}}{Logical, default FALSE. Should update only affect
+local object or push to remote database (TRUE)?}
     }
     \if{html}{\out{</div>}}
   }
