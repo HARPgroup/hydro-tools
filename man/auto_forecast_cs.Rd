@@ -9,10 +9,12 @@ auto_forecast_cs(
   yr = 2002,
   best_selection = "minimum",
   AGWRC = "lm_variable",
-  start_mmdd = "03-01",
-  end_mmdd = "10-01",
-  min_error = -20,
-  max_error = 20,
+  startdate_mmdd = "03-01",
+  startdate_end_mmdd = "08-01",
+  forecast_start_mmdd = "03-01",
+  forecast_end_mmdd = "10-01",
+  min_error = -100,
+  max_error = 100,
   trough_min_width = 15
 )
 }
@@ -35,13 +37,21 @@ variable forecast but must be of length days. Otherwise, may be
 "lm_constant" to calculate a constant value from m and b or "lm_variable" to
 have a variable value.}
 
-\item{start_mmdd}{Character, default "03-01". The start of the period in
-"mm-dd" to identify potential troughs and minimum observed flow (not used in
-start date detection, which is hard coded to March - August)}
+\item{startdate_mmdd}{Character, default "03-01". The beginning of the start date
+selection period in "mm-dd" to identify the best start date to predict late
+summer/early fall low flows.}
 
-\item{end_mmdd}{Character, default "10-01". The end of the period in "mm-dd"
+\item{startdate_end_mmdd}{Character, default "08-01". The end of the start date
+selection period in "mm-dd" to identify the best start date to predict late
+summer/early fall low flows.}
+
+\item{forecast_start_mmdd}{Character, default "03-01". The start of the period in
+"mm-dd" to identify potential troughs and minimum observed flow (not used in
+start date detection).}
+
+\item{forecast_end_mmdd}{Character, default "10-01". The end of the period in "mm-dd"
 to identify potential troughs and minimum observed flow (not used in start
-date detection, which is hard coded to March - August)}
+date detection).}
 
 \item{min_error}{Numeric, default -20. The low error bound in \% on trough/minimum
 flow prediction such that an acceptable forecast has an error of at least
@@ -53,7 +63,7 @@ flow prediction such that an acceptable forecast has an error of at most
 
 \item{trough_min_width}{Numeric, default 15. The interval with which to decide
 if a flow is a "trough", a local minimum worth evaluating as a potential
-start point and/or forecast performance point}
+start point and/or forecast performance point.}
 }
 \value{
 A list with five entries:
@@ -77,18 +87,18 @@ forecasts before and after beststart are in orange and grey respectively
 Find potential historic case study forecasts for a given year
 }
 \details{
-This function finds all potential start dates in March - August to
-run a summer no-rain baseflow forecast. It iterates through each potential
-start date and evaluates which forecast consecutively predicts the most
-troughs accurately or that which predicts the observed minimum flow in the
-user period the most accurately based on user input. A list is returned to
-the user with the best forecast plotted, a plot of all tested forecasts, a
-list of forecasts from each start date, and a list of the analysis data from
-each start date.
+This function finds all potential start dates in March - October
+(or other range as specified by the user) to run a summer no-rain baseflow
+forecast. It iterates through each potential start date and evaluates which
+forecast consecutively predicts the most troughs accurately or that which
+predicts the observed minimum flow in the user period the most accurately
+based on user input. A list is returned to the user with the best forecast
+plotted, a plot of all tested forecasts, a list of forecasts from each start
+date, and a list of the analysis data from each start date.
 \itemize{
 \item Users can set \code{start_mmdd} and \code{end_mmdd} to determine the period
 between which minimum flows and troughs should be identified. Start dates
-are only identified in the period March - August
+are identified in the period of time specified by the user.
 \item \code{best_selection} determines how the functions decides which forecast
 performs the best. "minimum" results in the selection of the forecast that
 most closely predicts the observed minimum flow as long as no trough is
@@ -113,8 +123,10 @@ fc_cs <- auto_forecast_cs(
   yr = 1932,
   AGWRC = "lm_variable",
   best_selection = "minimum",
-  start_mmdd = "03-01",
-  end_mmdd = "09-30",
+  startdate_mmdd = "03-01",
+  startdate_end_mmdd = "08-01",
+  forecast_start_mmdd = "03-01",
+  forecast_end_mmdd = "10-01",
   min_error = -20,
   max_error = 20,
   trough_min_width = 15
