@@ -254,10 +254,12 @@ RomFeature <- R6Class(
         dh_geofield_geo_type = as.character(sf::st_geometry_type(self$geom))
       )
       #Save the new geometry and metadata
-      self$save_field(class_field_name = "bundle",
-                         field_table = "field_data_dh_geofield", 
-                         value_pairs = value_pairs,
-                         pkeys=c('entity_type', 'entity_id'))
+      self$save_field(
+        class_field_name = "bundle",
+        field_table = "field_data_dh_geofield", 
+        value_pairs = value_pairs,
+        pkeys=c('entity_type', 'entity_id')
+      )
       #Update the dh_geofield_geom field with PostGIS binary
       geom_sql <- paste0(
         "update field_data_dh_geofield set dh_geofield_geom = ", 
