@@ -58,7 +58,7 @@
 #'  \code{min_error} (i.e. overprediction by at most 10%)
 #'@param trough_min_width Numeric, default 15. The interval with which to decide
 #'  if a flow is a "trough", a local minimum worth evaluating as a potential
-#'  start point and/or forecast performance point
+#'  start point and/or forecast performance point.
 #'@importFrom rlang .data
 #'@return A list with five entries:
 #' * beststart The start date of the best performing forecast
