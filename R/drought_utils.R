@@ -1,17 +1,17 @@
 #'@name auto_forecast_cs
 #'@title auto_forecast_cs
 #'@description Find potential historic case study forecasts for a given year
-#'@details This function finds all potential start dates in March - August to
-#'  run a summer no-rain baseflow forecast. It iterates through each potential
-#'  start date and evaluates which forecast consecutively predicts the most
-#'  troughs accurately or that which predicts the observed minimum flow in the
-#'  user period the most accurately based on user input. A list is returned to
-#'  the user with the best forecast plotted, a plot of all tested forecasts, a
-#'  list of forecasts from each start date, and a list of the analysis data from
-#'  each start date.
+#'@details This function finds all potential start dates in March - October 
+#'  (or other range as specified by the user) to run a summer no-rain baseflow 
+#'  forecast. It iterates through each potential start date and evaluates which 
+#'  forecast consecutively predicts the most troughs accurately or that which 
+#'  predicts the observed minimum flow in the user period the most accurately 
+#'  based on user input. A list is returned to the user with the best forecast 
+#'  plotted, a plot of all tested forecasts, a list of forecasts from each start
+#'  date, and a list of the analysis data from each start date.
 #' * Users can set \code{start_mmdd} and \code{end_mmdd} to determine the period
 #'  between which minimum flows and troughs should be identified. Start dates
-#'  are only identified in the period March - August
+#'  are identified in the period of time specified by the user.
 #' * \code{best_selection} determines how the functions decides which forecast 
 #' performs the best. "minimum" results in the selection of the forecast that 
 #' most closely predicts the observed minimum flow as long as no trough is 
@@ -38,12 +38,18 @@
 #'  variable forecast but must be of length days. Otherwise, may be
 #'  "lm_constant" to calculate a constant value from m and b or "lm_variable" to
 #'  have a variable value.
-#'@param start_mmdd Character, default "03-01". The start of the period in
+#'@param startdate_mmdd Character, default "03-01". The beginning of the start date 
+#'  selection period in "mm-dd" to identify the best start date to predict late 
+#'  summer/early fall low flows.
+#'@param startdate_end_mmdd Character, default "08-01". The end of the start date 
+#'  selection period in "mm-dd" to identify the best start date to predict late 
+#'  summer/early fall low flows.
+#'@param forecast_start_mmdd Character, default "03-01". The start of the period in
 #'  "mm-dd" to identify potential troughs and minimum observed flow (not used in
-#'  start date detection, which is hard coded to March - August)
-#'@param end_mmdd Character, default "10-01". The end of the period in "mm-dd"
+#'  start date detection).
+#'@param forecast_end_mmdd Character, default "10-01". The end of the period in "mm-dd"
 #'  to identify potential troughs and minimum observed flow (not used in start
-#'  date detection, which is hard coded to March - August)
+#'  date detection).
 #'@param min_error Numeric, default -20. The low error bound in % on trough/minimum
 #'  flow prediction such that an acceptable forecast has an error of at least
 #'  \code{min_error} (i.e. underprediction by at most 20%)
@@ -52,7 +58,7 @@
 #'  \code{min_error} (i.e. overprediction by at most 10%)
 #'@param trough_min_width Numeric, default 15. The interval with which to decide
 #'  if a flow is a "trough", a local minimum worth evaluating as a potential
-#'  start point and/or forecast performance point
+#'  start point and/or forecast performance point.
 #'@importFrom rlang .data
 #'@return A list with five entries:
 #' * beststart The start date of the best performing forecast
@@ -77,8 +83,10 @@
 #'   yr = 1932,
 #'   AGWRC = "lm_variable",
 #'   best_selection = "minimum",
-#'   start_mmdd = "03-01",
-#'   end_mmdd = "09-30",
+#'   startdate_mmdd = "03-01",
+#'   startdate_end_mmdd = "08-01",
+#'   forecast_start_mmdd = "03-01",
+#'   forecast_end_mmdd = "10-01",
 #'   min_error = -20,
 #'   max_error = 20,
 #'   trough_min_width = 15
@@ -94,15 +102,17 @@ auto_forecast_cs <- function(
     yr = 2002,
     best_selection = "minimum",
     AGWRC = "lm_variable",
-    start_mmdd = "03-01",
-    end_mmdd = "10-01",
-    min_error = -20,
-    max_error = 20,
+    startdate_mmdd = "03-01",
+    startdate_end_mmdd = "08-01",
+    forecast_start_mmdd = "03-01",
+    forecast_end_mmdd = "10-01",
+    min_error = -100,
+    max_error = 100,
     trough_min_width = 15
 ){
   #Filter to just target year and recreate R6 object
-  gage_yr <- gage_obj$filter_data_by_date(start_date = paste0(yr,"-",start_mmdd),
-                                          end_date = paste0(yr,"-",end_mmdd))
+  gage_yr <- gage_obj$filter_data_by_date(start_date = paste0(yr,"-",forecast_start_mmdd),
+                                          end_date = paste0(yr,"-",forecast_end_mmdd))
   # Initial trough selection - all local minimums
   if(trough_min_width %% 2 == 0){
     stop("trough_min_width must be an odd number such that a trough is
@@ -114,17 +124,17 @@ auto_forecast_cs <- function(
   #Find appropriate troughs by identifying those that are lower than the previous
   #we can accomplish this the cummin() function, which finds the cumulative
   #minimum of each element up to each index of the vector
-  gage_yr$gage_data$trough[gage_yr$gage_data$trough] <-
-    gage_yr$gage_data[gage_yr$gage_data$trough,gage_yr$flow_col] <=
-    cummin(gage_yr$gage_data[gage_yr$gage_data$trough,gage_yr$flow_col])
-  
+  # gage_yr$gage_data$trough[gage_yr$gage_data$trough] <-
+  #   gage_yr$gage_data[gage_yr$gage_data$trough,gage_yr$flow_col] <=
+  #   cummin(gage_yr$gage_data[gage_yr$gage_data$trough,gage_yr$flow_col])
+
   #Do not count a value as a trough if it ties with a previous trough. Do not
   #allow duplicate trough flows, in other words
   gage_yr$gage_data$trough[gage_yr$gage_data$trough] <-
     !duplicated(gage_yr$gage_data[gage_yr$gage_data$trough,gage_yr$flow_col])
   
   #Get data only in interested date range to find potential start dates:
-  date_range <- as.Date(c(paste0(yr, "-03-01"), paste0(yr, "-08-31")))
+  date_range <- as.Date(c(paste0(yr,"-",startdate_mmdd), paste0(yr,"-",startdate_end_mmdd)))
   gage_df <- gage_yr$gage_data[gage_yr$gage_data[,gage_yr$date_col] <= max(date_range) &
                                  gage_yr$gage_data[,gage_yr$date_col] >= min(date_range),]
   
