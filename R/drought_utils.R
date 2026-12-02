@@ -41,7 +41,7 @@
 #'@param startdate_mmdd Character, default "03-01". The beginning of the start date 
 #'  selection period in "mm-dd" to identify the best start date to predict late 
 #'  summer/early fall low flows.
-#'@param startdate_end_mmd Character, default "08-01". The end of the start date 
+#'@param startdate_end_mmdd Character, default "08-01". The end of the start date 
 #'  selection period in "mm-dd" to identify the best start date to predict late 
 #'  summer/early fall low flows.
 #'@param forecast_start_mmdd Character, default "03-01". The start of the period in
