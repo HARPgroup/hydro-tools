@@ -117,6 +117,8 @@ a list
 `ModelElementBase$om_element_tree()`
 3. Added a `save_geofield()` method to `RomFeature` to allow for easy geometry
 updates in dbase
+4. Updated queries in `CEDSFacility` to work with new OIS imposed naming
+conventions
 
 ### 1.2.11 11/12/2026
 1. Updated package to consistently use `ds_om` to refer to the WSPA model database.

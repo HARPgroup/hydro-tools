@@ -259,7 +259,7 @@ CEDSEntity <- R6Class(
         
         ## Grouping by MP and year
         group_clause <- "GROUP BY mp_permits.Measuring_Point_Id, Source_Type,
-          mp_permits.Name, mp_permits.CEDS_Facility_Id,
+          mp_permits.MP_Name, mp_permits.CEDS_Facility_Id,
           mp_permits.Facility_Name, mp_permits.Permit_No, w.Year"
       } else {
         ## Select withdrawal date instead, do not aggregate withdrawal
@@ -278,13 +278,13 @@ CEDSEntity <- R6Class(
           WHEN mp_permits.MP_Type = 'Well'   THEN 'Groundwater'
           WHEN mp_permits.MP_Type = 'Intake' THEN 'Surface Water'
         END AS Source_Type,
-        mp_permits.Name AS MP_Name,
+        mp_permits.MP_Name AS MP_Name,
         mp_permits.CEDS_Facility_Id AS CEDS_Facility_Id,
         mp_permits.Facility_Name AS Facility,
         mp_permits.Permit_No AS Permit_Number,
         CASE 
           WHEN substr(mp_permits.Permit_No,1,3) = 'WWR' THEN NULL
-          ELSE mp_permits.PERMIT_CLASSIFICATION_STRING
+          ELSE mp_permits.Permit_Classification
         END AS Permit_Classification,",
         aggregate_caluse,
         

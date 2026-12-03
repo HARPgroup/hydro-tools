@@ -65,7 +65,7 @@ CEDSFacility <- R6Class(
       
       self$locality <- gisdata$County
       
-      sfobj <- st_as_sf(
+      sfobj <- sf::st_as_sf(
         data.frame(ID = self$pkid, entity_type = self$entity_type,
                    Longitude = gisdata$Longitude, Latitude = gisdata$Latitude),
         coords = c("Longitude","Latitude"), crs = 4326)
@@ -99,7 +99,7 @@ CEDSFacility <- R6Class(
                        Permit_Status AS Classification, Use_Type, Annual_Limit, Monthly_Limit
                        FROM water.GWP_Permits_Vw
                        WHERE CEDS_Facility_ID = ", facility_id)
-      gwps <- dbGetQuery(self$ds$connection, gwp_sql)
+      gwps <- DBI::dbGetQuery(self$ds$connection, gwp_sql)
       
       vwp_sql <- paste("SELECT 'VWP' AS Permit_Type, [Permit Number] AS Permit_Number, [Permit ID] AS Permit_Id, 
                       Classification, cond.Water_Use_Type AS Use_Type, cond.Annual_Limit, cond.Monthly_Limit
@@ -107,19 +107,19 @@ CEDSFacility <- R6Class(
                       LEFT JOIN water.Water_Withdrawal_Permits_Vw cond
                         ON v.[Permit ID] = cond.Permit_Id
                       WHERE v.[CEDS Facility Id] = ", facility_id)
-      vwps <- dbGetQuery(self$ds$connection, vwp_sql)
+      vwps <- DBI::dbGetQuery(self$ds$connection, vwp_sql)
       
       wwr_sql <- paste("SELECT 'WWR' AS Permit_Type,Registration_number AS Permit_Number, Permit_Id,
-                   'Facility_Status' AS Classification, Use_Type, NULL AS Annual_Limit, NULL AS Monthly_Limit
+                   Facility_Status AS Classification, Use_Type, NULL AS Annual_Limit, NULL AS Monthly_Limit
                    FROM water.Water_Withdrawal_Reg_Vw
                    WHERE CEDS_Facility_Id = ", facility_id)
-      wwrs <- dbGetQuery(self$ds$connection, wwr_sql)
+      wwrs <- DBI::dbGetQuery(self$ds$connection, wwr_sql)
       
       vpdes_sql <- paste("SELECT 'VPDES' AS Permit_Type,[Permit Number] AS Permit_Number, [Permit ID] AS Permit_Id, 
                          Classification, [Permit Type] AS Use_Type, NULL AS Annual_Limit, NULL AS Monthly_Limit
                          FROM water.[Water Permits] 
                          WHERE [CEDS Facility Id] = ", facility_id)
-      vpdes <- dbGetQuery(self$ds$connection, vpdes_sql)
+      vpdes <- DBI::dbGetQuery(self$ds$connection, vpdes_sql)
       
       permits <- rbind(gwps,vwps,wwrs,vpdes)
       
@@ -163,8 +163,7 @@ CEDSFacility <- R6Class(
           
           ## For versioned permits, MPs can be attached to each of them
           ## So remove any repeated MPs
-          loop_mps <- loop_mps[!(loop_mps$Measuring_Point_ID %in% do.call(rbind, p_mps)$Measuring_Point_ID),]
-          
+          loop_mps <- loop_mps[!(loop_mps$Gmp_Id %in% do.call(rbind, p_mps)$Gmp_Id),]
           
           p_mps[[length(p_mps) + 1]] <- loop_mps
           
@@ -173,7 +172,16 @@ CEDSFacility <- R6Class(
         ## Bind them all together
         all_mps <- do.call(rbind, p_mps)
         
-        self$mps <- all_mps
+        ## Renaming columns, if they came in that way
+        all_mps <- dplyr::rename(
+          all_mps, Measuring_Point_ID = Gmp_Id, MP_Name =  Gmp_Name, MP_Hydroid = Gmp_VaHydro_Hydroid,
+        MP_Status = Gmps_Description, Source_Type =  Mps_Description,  
+        Permit_Classification =  Permit_Classification_String, MP_Type =  Mpt_Description, 
+        Transfer_Type = Mptt_Description, Well_Number =  Gmp_W_Deq_Well_Number, 
+        VDH_PWSID =  Gmp_Vdh_Pwsid, Intake_type = Ikss_Description, Well_Type = Mpwt_Description,
+        CEDS_Facility_Id = Facility_Id)
+        
+        self$mps <- all_mps 
         
         ## Should the data frame be returned?
         if (return_df) {
@@ -198,7 +206,7 @@ CEDSFacility <- R6Class(
     #' permits down to 1, it returns a message and no R6 object.
     ## Getting an R6 object for a permit from this facility
     ## Not saved to the object, as a facility can have multiple permits
-    pull_permit = function(type = FALSE,status = "Active") {
+    get_CEDSPermit = function(type = FALSE,status = "Active") {
       out <- NULL
       
       ## Are the permits already loaded on the facility
@@ -253,14 +261,20 @@ CEDSFacility <- R6Class(
     },
     
     #' @description
-    #' Create a \code{RomFeature} object for the facility, connecting this CEDS feature to Hydro
+    #' Create a \code{RomFeature} object for the facility, connecting this CEDS feature to Hydro. If
+    #' there are no dh_feature records matching this facility in Hydro (as determined by the 'CEDS_ID'
+    #' property in dh_properties), then it creates a new one (calling \code{create_dh_feature})
     #' @param ds A \code{RomDataSource} object. This is different from a \code{CEDSDataSource} 
     #' object, as it is connected to the Hydro server instead of the CEDS server
+    #' @param overwrite Setting this to TRUE will create a dh_feature record (calling \code{create_dh_feature})
+    #' even if it found an existing dh_feature. It will also delete the existing
+    #' CEDS_ID property, unless there are multiple dh_features found. In that
+    #' case, it still creates the record but doesnt delete anything
     #' @return Instance of \code{RomFeature} for the corresponding facility in the Hydro database.
     #' Searches based on the CEDS ID property (varid 1474, CEDS_ID). It is possible for a facility
     #' in CEDS to have multiple corresponding Hydro facilities. In those cases, a list of features
     #' will be returned
-    pull_feature = function(ds) {
+    get_RomFeature = function(ds, overwrite = FALSE) {
 
       id_keys <- dbGetQuery(ds$connection, paste0(
         "SELECT featureid, propcode
@@ -271,28 +285,94 @@ CEDSFacility <- R6Class(
       
       ft <- list()
       
-      if (nrow(id_keys) > 1) {
+      if (nrow(id_keys) == 0) {
+        message("There is no corresponding facility in Hydro.")
+        message("Creating...")
         
-        for(i in 1:nrow(id_keys)) {
+        ft <- self$create_dh_feature(ds)
+        
+      } else if (nrow(id_keys) > 0) {
+        
+        if (nrow(id_keys) > 1) {
           
-          ftid <- id_keys$featureid[i]
+          for(i in 1:nrow(id_keys)) {
+            
+            ftid <- id_keys$featureid[i]
+            
+            ft[[paste0("feature-",ftid)]] <-
+              RomFeature$new(ds, config = list(hydroid = ftid), T)
+            
+          }
           
-          ft[[paste0("feature-",ftid)]] <-
-            RomFeature$new(ds, config = list(hydroid = ftid), T)
+        } else {
+          
+          ft <- RomFeature$new(ds, config = list(hydroid = id_keys$featureid), T)
           
         }
-        
-      } else if (nrow(id_keys) == 0) {
-        message("There is no corresponding facility in Hydro.")
-      } else {
-        
-        ft <- RomFeature$new(ds, config = list(hydroid = id_keys$featureid), T)
-        
+        if (overwrite) {
+          new_ft <- self$create_dh_feature(ds)
+          
+          ## Delete the property IF there is only 1 hydroid-CEDS connection
+          if (inherits(ft, "RomFeature")) {
+            p <- ft$get_prop("CEDS_ID",varkey = "CEDS_ID")
+            p$delete(T)
+          } else {
+            warning("There are multiple hydroids for this facility. None were deleted. User is advised to check
+                    and remove the incorrect/outdated connections.")
+          }
+          
+          ft <- new_ft
+        }
       }
       
       return(ft)
       
-    }
+    },
+    
+    ## Create feature in Hydro
+    #' @description
+    #' Create a feature in Hydro for this facility. It pulls the ftype and fstatus off of the permits
+    #'  for this facility, the id and name from the \code{CEDSFacility} object, and sets the hydrocode
+    #'  and CEDS_ID property. If there are coordinates, it will also save them to dh_geofield
+    #' @param ds A \code{RomDataSource} object. This is different from a \code{CEDSDataSource} 
+    #' object, as it is connected to the Hydro server instead of the CEDS server
+    #' @return Instance of \code{RomFeature} for the the created dh_feature
+    create_dh_feature = function(ds) {
+      
+      if (is.null(self$permits)) {
+        self$get_permits()
+      }
+      ## Fill in ftype and fstatus from the permits (if none are given)
+      if (nrow(self$permits) == 0) {
+        stop("No permits found, cannot set ftype and fstatus. No feature created!")
+      } else {
+        ftype <- self$permits$Use_Type[1]
+        fstatus <- 
+          if (any(self$permits$Classification == "Active")) {
+            "active"
+          } else if (any(self$permits$Classification == "Application")) {
+            "proposed"
+          } else {
+            "inactive"
+          }
+      }
+      
+      ft <- RomFeature$new(ds, config = list(
+        hydrocode = paste0("CEDS_", self$pkid),
+        name = self$name,
+        bundle = self$entity_type,
+        ftype = ftype,
+        fstatus = fstatus
+      ), load_remote = T)
+      
+      ft$save(T)
+      
+      ft$save_geofield(wkt = sf::st_as_text(self$feat_sf$geometry), push_remote = T)
+      
+      ft$set_prop("CEDS_ID", propcode = self$pkid, varkey = "CEDS_ID")
+      
+      return(ft)
+    } 
     
     # ## Stealing RomFeatures plot method. A little janky
     # plot_method = RomFeature$public_methods$plot_feat

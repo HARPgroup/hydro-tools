@@ -13,7 +13,7 @@
 #' @return Instance of CEDSDataSource, which can be fed into other CEDS R6 objects
 #' @examples \dontrun{
 #'#Get new datasource via odbc
-#'dsCEDS <- CEDSDatasource()
+#'dsCEDS <- CEDSDataSource$new("PROD")
 #'}
 #' @export CEDSDataSource
 CEDSDataSource <- R6Class(
@@ -34,7 +34,7 @@ CEDSDataSource <- R6Class(
     #' Set up with code form DEQmethods::databaseconnect, so if running on the posit server will use its drivers
     #' @param server The ODS server the object is connected to. Defaults to PROD, but can be set to TEST
     #' @return object instance of CEDSDataSource with populated connection
-    initialize = function(server) {
+    initialize = function(server = "PROD") {
       ## Code taken from DEQmethods databaseconnect. I wasnt sure if I could use this IF this function were going to hydrotools
       if (server == "PROD") {
         serverAddress <- "DEQ-SQLODS-PROD,50000"
@@ -47,6 +47,9 @@ CEDSDataSource <- R6Class(
       drivers <- unique(odbc::odbcListDrivers()$name)
       localDriver <- sort(decreasing = TRUE, ((drivers[grepl("ODBC Driver .* for SQL Server", 
                                                              drivers)])))[1]
+      ## If there are no odbc drivers, use the installed by default "SQL Server"
+      if (is.na(localDriver)) localDriver <- "SQL Server"
+      
       if (grepl("C:\\\\Users", Sys.getenv("USERPROFILE"))) {
         self$connection <- pool::dbPool(odbc::odbc(), Driver = localDriver, Server = serverAddress, 
                                   database = "ODS", trusted_connection = "yes", TrustServerCertificate = "yes")
