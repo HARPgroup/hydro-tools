@@ -48,8 +48,9 @@ created after 2024, this information will not be in CEDS}
     \item \href{#method-CEDSFacility-initialize}{\code{CEDSFacility$new()}}
     \item \href{#method-CEDSFacility-get_permits}{\code{CEDSFacility$get_permits()}}
     \item \href{#method-CEDSFacility-get_mps}{\code{CEDSFacility$get_mps()}}
-    \item \href{#method-CEDSFacility-pull_permit}{\code{CEDSFacility$pull_permit()}}
-    \item \href{#method-CEDSFacility-pull_feature}{\code{CEDSFacility$pull_feature()}}
+    \item \href{#method-CEDSFacility-get_CEDSPermit}{\code{CEDSFacility$get_CEDSPermit()}}
+    \item \href{#method-CEDSFacility-get_RomFeature}{\code{CEDSFacility$get_RomFeature()}}
+    \item \href{#method-CEDSFacility-create_dh_feature}{\code{CEDSFacility$create_dh_feature()}}
     \item \href{#method-CEDSFacility-clone}{\code{CEDSFacility$clone()}}
   }
 }
@@ -151,14 +152,14 @@ of the \code{CEDSFacility} object. If no MPs are found, it returns a message.
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-CEDSFacility-pull_permit"></a>}}
-\if{latex}{\out{\hypertarget{method-CEDSFacility-pull_permit}{}}}
-\subsection{\code{CEDSFacility$pull_permit()}}{
+\if{html}{\out{<a id="method-CEDSFacility-get_CEDSPermit"></a>}}
+\if{latex}{\out{\hypertarget{method-CEDSFacility-get_CEDSPermit}{}}}
+\subsection{\code{CEDSFacility$get_CEDSPermit()}}{
   Finds a permit attached to this facility (or runs \code{get_permits} if there are not currently
 any), then finds the permit specified and returns an R6 \code{CEDSPermit} entity for it
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{CEDSFacility$pull_permit(type = FALSE, status = "Active")}
+    \preformatted{CEDSFacility$get_CEDSPermit(type = FALSE, status = "Active")}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -179,13 +180,47 @@ permits down to 1, it returns a message and no R6 object.
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-CEDSFacility-pull_feature"></a>}}
-\if{latex}{\out{\hypertarget{method-CEDSFacility-pull_feature}{}}}
-\subsection{\code{CEDSFacility$pull_feature()}}{
-  Create a \code{RomFeature} object for the facility, connecting this CEDS feature to Hydro
+\if{html}{\out{<a id="method-CEDSFacility-get_RomFeature"></a>}}
+\if{latex}{\out{\hypertarget{method-CEDSFacility-get_RomFeature}{}}}
+\subsection{\code{CEDSFacility$get_RomFeature()}}{
+  Create a \code{RomFeature} object for the facility, connecting this CEDS feature to Hydro. If
+there are no dh_feature records matching this facility in Hydro (as determined by the 'CEDS_ID'
+property in dh_properties), then it creates a new one (calling \code{create_dh_feature})
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{CEDSFacility$pull_feature(ds)}
+    \preformatted{CEDSFacility$get_RomFeature(ds, overwrite = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{ds}}{A \code{RomDataSource} object. This is different from a \code{CEDSDataSource}
+object, as it is connected to the Hydro server instead of the CEDS server}
+      \item{\code{overwrite}}{Setting this to TRUE will create a dh_feature record (calling \code{create_dh_feature})
+even if it found an existing dh_feature. It will also delete the existing
+CEDS_ID property, unless there are multiple dh_features found. In that
+case, it still creates the record but doesnt delete anything}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Instance of \code{RomFeature} for the corresponding facility in the Hydro database.
+Searches based on the CEDS ID property (varid 1474, CEDS_ID). It is possible for a facility
+in CEDS to have multiple corresponding Hydro facilities. In those cases, a list of features
+will be returned
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-CEDSFacility-create_dh_feature"></a>}}
+\if{latex}{\out{\hypertarget{method-CEDSFacility-create_dh_feature}{}}}
+\subsection{\code{CEDSFacility$create_dh_feature()}}{
+  Create a feature in Hydro for this facility. It pulls the ftype and fstatus off of the permits
+for this facility, the id and name from the \code{CEDSFacility} object, and sets the hydrocode
+and CEDS_ID property. If there are coordinates, it will also save them to dh_geofield
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{CEDSFacility$create_dh_feature(ds)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -197,10 +232,7 @@ object, as it is connected to the Hydro server instead of the CEDS server}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Instance of \code{RomFeature} for the corresponding facility in the Hydro database.
-Searches based on the CEDS ID property (varid 1474, CEDS_ID). It is possible for a facility
-in CEDS to have multiple corresponding Hydro facilities. In those cases, a list of features
-will be returned
+    Instance of \code{RomFeature} for the the created dh_feature
   }
 }
 

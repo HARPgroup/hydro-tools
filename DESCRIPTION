@@ -50,12 +50,12 @@ Suggests:
   leaflet,
   leafem
 Collate: 
+    'CEDSDataSource.R'
     'CEDSEntity.R'
     'CEDSFacility.R'
     'CEDSPermit.R'
     'DFLOW_xQy.R'
     'RomAdminFeature.R'
-    'RomCEDS.R'
     'RomDataGroup.R'
     'RomDataSource.R'
     'RomEntity.R'
