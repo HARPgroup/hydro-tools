@@ -261,9 +261,15 @@ CEDSFacility <- R6Class(
     },
     
     #' @description
-    #' Create a \code{RomFeature} object for the facility, connecting this CEDS feature to Hydro
+    #' Create a \code{RomFeature} object for the facility, connecting this CEDS feature to Hydro. If
+    #' there are no dh_feature records matching this facility in Hydro (as determined by the 'CEDS_ID'
+    #' property in dh_properties), then it creates a new one (calling \code{create_dh_feature})
     #' @param ds A \code{RomDataSource} object. This is different from a \code{CEDSDataSource} 
     #' object, as it is connected to the Hydro server instead of the CEDS server
+    #' @param overwrite Setting this to TRUE will create a dh_feature record (calling \code{create_dh_feature})
+    #' even if it found an existing dh_feature. It will also delete the existing
+    #' CEDS_ID property, unless there are multiple dh_features found. In that
+    #' case, it still creates the record but doesnt delete anything
     #' @return Instance of \code{RomFeature} for the corresponding facility in the Hydro database.
     #' Searches based on the CEDS ID property (varid 1474, CEDS_ID). It is possible for a facility
     #' in CEDS to have multiple corresponding Hydro facilities. In those cases, a list of features
@@ -325,13 +331,12 @@ CEDSFacility <- R6Class(
     
     ## Create feature in Hydro
     #' @description
-    #' Create a \code{RomFeature} object for the facility, connecting this CEDS feature to Hydro
+    #' Create a feature in Hydro for this facility. It pulls the ftype and fstatus off of the permits
+    #'  for this facility, the id and name from the \code{CEDSFacility} object, and sets the hydrocode
+    #'  and CEDS_ID property. If there are coordinates, it will also save them to dh_geofield
     #' @param ds A \code{RomDataSource} object. This is different from a \code{CEDSDataSource} 
     #' object, as it is connected to the Hydro server instead of the CEDS server
-    #' @return Instance of \code{RomFeature} for the corresponding facility in the Hydro database.
-    #' Searches based on the CEDS ID property (varid 1474, CEDS_ID). It is possible for a facility
-    #' in CEDS to have multiple corresponding Hydro facilities. In those cases, a list of features
-    #' will be returned
+    #' @return Instance of \code{RomFeature} for the the created dh_feature
     create_dh_feature = function(ds) {
       
       if (is.null(self$permits)) {
