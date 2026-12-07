@@ -103,7 +103,7 @@ ModelElementBase <- R6Class(
       self$get_model()
       self$get_om_model()
       
-      if(load_json){
+      if(load_json && inherits(self$prop, "RomProperty")){
         json <- self$get_json_model()
       }
     },
@@ -726,6 +726,8 @@ WaterSupplyElement <- R6Class(
   "WaterSupplyElement",
   inherit = ModelElementBase,
   public = list(
+    #' @field OMFeature The OMFeature object to represent this facility
+    OMFeature = NA,
     #' @description
     #' Initialize a WaterSupplyElement() instance, returning an R6 object that
     #' is now populated with model data in its fields through queries of the
@@ -747,7 +749,7 @@ WaterSupplyElement <- R6Class(
     #' @return object instance
     initialize = function(ds, config = list(), ds_om=NA, site=omsite,
       load_json = FALSE) {
-    super$initialize(ds, config, ds_om, site=omsite, load_json = load_json)
+      super$initialize(ds, config, ds_om, site=omsite, load_json = load_json)
     },
     #' @description
     #' Based on the rocode field (default is cbp6_lrseg), return a list of model
@@ -782,6 +784,26 @@ WaterSupplyElement <- R6Class(
       usgs_nearest_gage(watershed_feature = self$feature,
                         watershed_json = self$get_json_model(),
                         ds = self$ds)
+    },
+    #' @description Coming Soon!!!
+    set_common_demand = function(){
+      
+    },
+    #' @description Coming Soon!!!
+    set_gwsw_fracs = function(){
+      
+    },
+    #' @description Coming Soon!!!
+    set_historic = function(){
+      
+    },
+    #' @description Coming Soon!!!
+    #' @param method Character. "wbr" indicates that the winter base method
+    #'   should be used to calculate consumption as described in the 2020 State
+    #'   Water Resources Plan. 'VPDES' will compare to the user input VPDES
+    #'   permit and outfall(s)
+    calc_consumtpion = function(method = "wbr"){
+      
     },
     #' @description Coming Soon!!!
     #'   Render the detailed CIA R markdown with basic parameters set

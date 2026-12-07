@@ -46,12 +46,23 @@ WatershedModelNode
 \section{Super class}{
 \code{\link[hydrotools:ModelElementBase]{ModelElementBase}} -> \code{WaterSupplyElement}
 }
+\section{Public fields}{
+  \if{html}{\out{<div class="r6-fields">}}
+  \describe{
+    \item{\code{OMFeature}}{The OMFeature object to represent this facility}
+  }
+  \if{html}{\out{</div>}}
+}
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-WaterSupplyElement-initialize}{\code{WaterSupplyElement$new()}}
     \item \href{#method-WaterSupplyElement-get_runoff_elids}{\code{WaterSupplyElement$get_runoff_elids()}}
     \item \href{#method-WaterSupplyElement-nearest_gage}{\code{WaterSupplyElement$nearest_gage()}}
+    \item \href{#method-WaterSupplyElement-set_common_demand}{\code{WaterSupplyElement$set_common_demand()}}
+    \item \href{#method-WaterSupplyElement-set_gwsw_fracs}{\code{WaterSupplyElement$set_gwsw_fracs()}}
+    \item \href{#method-WaterSupplyElement-set_historic}{\code{WaterSupplyElement$set_historic()}}
+    \item \href{#method-WaterSupplyElement-calc_consumtpion}{\code{WaterSupplyElement$calc_consumtpion()}}
     \item \href{#method-WaterSupplyElement-render_cia_detailed}{\code{WaterSupplyElement$render_cia_detailed()}}
     \item \href{#method-WaterSupplyElement-render_cia_brief}{\code{WaterSupplyElement$render_cia_brief()}}
     \item \href{#method-WaterSupplyElement-clone}{\code{WaterSupplyElement$clone()}}
@@ -147,6 +158,64 @@ area
   }
   \subsection{Returns}{
     data frame with the closest gage
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-WaterSupplyElement-set_common_demand"></a>}}
+\if{latex}{\out{\hypertarget{method-WaterSupplyElement-set_common_demand}{}}}
+\subsection{\code{WaterSupplyElement$set_common_demand()}}{
+  Coming Soon!!!
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{WaterSupplyElement$set_common_demand()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-WaterSupplyElement-set_gwsw_fracs"></a>}}
+\if{latex}{\out{\hypertarget{method-WaterSupplyElement-set_gwsw_fracs}{}}}
+\subsection{\code{WaterSupplyElement$set_gwsw_fracs()}}{
+  Coming Soon!!!
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{WaterSupplyElement$set_gwsw_fracs()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-WaterSupplyElement-set_historic"></a>}}
+\if{latex}{\out{\hypertarget{method-WaterSupplyElement-set_historic}{}}}
+\subsection{\code{WaterSupplyElement$set_historic()}}{
+  Coming Soon!!!
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{WaterSupplyElement$set_historic()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-WaterSupplyElement-calc_consumtpion"></a>}}
+\if{latex}{\out{\hypertarget{method-WaterSupplyElement-calc_consumtpion}{}}}
+\subsection{\code{WaterSupplyElement$calc_consumtpion()}}{
+  Coming Soon!!!
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{WaterSupplyElement$calc_consumtpion(method = "wbr")}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{method}}{Character. "wbr" indicates that the winter base method
+should be used to calculate consumption as described in the 2020 State
+Water Resources Plan. 'VPDES' will compare to the user input VPDES
+permit and outfall(s)}
+    }
+    \if{html}{\out{</div>}}
   }
 }
 

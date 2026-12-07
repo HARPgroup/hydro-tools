@@ -109,6 +109,12 @@ Brendan Brogan ([brendan.brogan\@deq.virginia.gov](mailto:brendan.brogan@deq.vir
 This package is in active development.
 
 ## Release notes
+### 1.2.13 12/08/2026
+1. Added a `OMFacility` R6 class to handle facility interactions, including
+getting and analyzing foundation level data to support modelling and WSP
+efforts. This R6 object will support several new methods in `WaterSupplyElement`
+to make it easier to update models with up-to-date withdrawal information
+
 ### 1.2.12 12/02/2026
 1. Updated `get_json_model()` method on `ModelElementBase` to ensure json can be
 loaded on initialize and will be returned in alphabetical order of its names, if

@@ -1,6 +1,6 @@
 Package: hydrotools
 Title: Data processing and accessors for VAHydro
-Version: 1.2.12
+Version: 1.2.13
 Authors@R: person("Robert", "Burgholzer", email = "rburghol@vt.edu", role = c("aut", "cre"))
 Description: Provides set of reference classes and functions to assemble a component based simulation for constructing time-based model simulations.
 Roxygen: list(markdown = TRUE)
@@ -55,6 +55,7 @@ Collate:
     'CEDSFacility.R'
     'CEDSPermit.R'
     'DFLOW_xQy.R'
+    'OMFeature.R'
     'RomAdminFeature.R'
     'RomDataGroup.R'
     'RomDataSource.R'
