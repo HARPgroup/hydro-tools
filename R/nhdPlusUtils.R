@@ -4,53 +4,44 @@
 #' @importFrom rlang .data
 #'@param onedrive_location Character, location of OneDrive
 #'@param conn_ODS Pool, connection to ODS
+#'@param github_location Character, location of github OWS repos locally
 #'@return a simple feature sf of foundation intakes with averages and exemption
 #'  information
-process_foundation <- function(onedrive_location, conn_ODS){
-  found_data <- utils::read.csv(paste0(onedrive_location,"\\OWS\\foundation_datasets\\awrr\\2026\\foundation_dataset_mgy.csv"))
-  ## Create an annual foundation dataset that indicates if a given facility is
-  ## permitted, exempt, or neither. Only need to include the hydroid, name,
-  ## geometry, and five year average
-  permit_classification_df <- DBI::dbGetQuery(conn = conn_ODS, paste0("
-        SELECT mp.GMP_ID, mp.Gmp_VaHydro_Hydroid, mp.FACILITY_ID, mp.FACILITY_NAME, mp.PERMIT_NO,
-          CASE 
-            WHEN ((sum(mp.GMP_I_INTAKE_CAPACITY) > 0 OR sum(mp.GMP_I_PRE_1990_MAX) > 0) AND STRING_AGG(mp.PERMIT_NO,',') LIKE '%WWR%') THEN 'Exempt'
-            WHEN STRING_AGG(mp.PERMIT_NO,',') NOT LIKE '%WWR%' THEN 'Permitted'
-            ELSE 'NPNE'
-          END as classification,
-          sum(mp.GMP_I_INTAKE_CAPACITY) as intake_capacity,
-          sum(mp.GMP_I_PRE_1990_MAX) as pre1989,
-          perms.Annual_Limit AS Permit_Limit_GPY
-        FROM water.Measuring_Point_Vw as mp
-        LEFT JOIN water.Water_Withdrawal_Permits_Vw perms
-          ON perms.Permit_Id = mp.Permit_ID
-        WHERE mp.MPS_DESCRIPTION = 'Surface Water'
-        GROUP BY mp.GMP_ID, mp.Gmp_VaHydro_Hydroid, mp.FACILITY_ID,
-          mp.FACILITY_NAME, mp.PERMIT_NO, perms.Annual_Limit")
-  )
+process_foundation <- function(onedrive_location, conn_ODS, github_location){
+  foundation <- utils::read.csv(paste0(onedrive_location,"\\OWS\\foundation_datasets\\awrr\\foundation_dataset_mgy.csv"))
   
-  foundation_monthly <- sqldf::sqldf(
-    "SELECT f.MP_CEDSid, f.MP_Hydroid, f.Source_Type, f.MP_Name, f.facility_hydroid,
-         f.Facility, f.facility_status, f.Permit_Classification,pdf.Classification,
-         f.fiveyr_avg_mgy, pdf.intake_capacity, pdf.pre1989, pdf.Permit_Limit_GPY,
-         CONCAT('POINT (',f.Longitude,' ', f.Latitude,')') as wkt
-         FROM found_data as f
-         LEFT JOIN permit_classification_df as pdf
-           ON pdf.GMP_ID = f.MP_CEDSid
-         WHERE f.Source_Type = 'Surface Water'
-         AND (f.Permit_Classification IS NULL OR f.Permit_Classification != 'History')
-         AND (f.Latitude IS NOT NULL AND f.Longitude IS NOT NULL)
-         AND f.facility_status = 'Active'
-         GROUP BY f.MP_Hydroid"
-  )
-  
-  foundation_monthly <- foundation_monthly |> 
+  foundation <- foundation |> 
     dplyr::mutate(
       fiveyr_avg_mgd = .data$fiveyr_avg_mgy / 365,
-      permit_limit_mgd = .data$Permit_Limit_GPY / 1000000 / 365
+      permit_limit_mgd = .data$Annual_Limit / 1000000 / 365
     )
   
-  found_sf <- sf::st_as_sf(foundation_monthly, wkt = "wkt", crs = 4326)
+  all_intake_info <- utils::read.csv(paste0(github_location,"\\vahydro\\R\\drought\\data\\all_intake_info.csv")) |>
+    dplyr::filter(
+      MP_Status != "Abandoned" &
+        Facility_Status != "Abandoned" &
+        Use_Type != "Hydroelectric Power"
+    ) |> 
+    #PLACEHOLDER: This is an unsophisticated way to remove MPs that have
+    #multiple models when joining by riverseg, a clear indication of model error
+    dplyr::filter(duplicated(MP_CEDSid))
+  
+  #Join foundation and simplify dataset
+  data_out <- all_intake_info[
+    , c("MP_CEDSid", "MP_Hydroid", "MP_Name", "facility_hydroid", "Facility", 
+    "Facility_Status", "Permit_Classification", "Exempt_Status",
+    "Existing_Intake_Capacity", "RFI_Intake_Capacity", "pre_89_MGY")
+  ] |> 
+    dplyr::left_join(
+      by = "MP_CEDSid",
+      foundation |> 
+        dplyr::select(MP_CEDSid, fiveyr_avg_mgd, permit_limit_mgd, Longitude, Latitude)
+    ) |> 
+    dplyr::filter(!is.na(Longitude) & !is.na(Latitude)) |> 
+    dplyr::mutate(wkt = paste0('POINT (',Longitude,' ', Latitude,')')) |> 
+    dplyr::select(-Longitude, -Latitude)
+  
+  out_sf <- sf::st_as_sf(data_out, wkt = "wkt", crs = 4326)
   
   return(found_sf)
 }

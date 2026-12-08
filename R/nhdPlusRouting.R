@@ -363,6 +363,8 @@ nhdPlusRouting <- R6::R6Class(
     #'   capacity, or pre-1989 values
     #' @param onedrive_location Character. The location of the users Onedrive
     #'   that should hold relevant foundation data
+    #' @param github_location Character. The location of the users OWS github
+    #'   repos
     #' @param conn_ODS Pool database connection to the ODS data base.
     #' @param default_ps_location Integer. Default 1 (next downstream segment).
     #'   How many segments downstream should point sources be returned?
@@ -373,14 +375,15 @@ nhdPlusRouting <- R6::R6Class(
     #' all withdrawals, facility_ps_df is a dataframe of all point sources based
     #' on estimated consumption and return location.
     get_intake_wshd_df = function(onedrive_location, conn_ODS, 
-                                  default_ps_location = 1){
+                                  default_ps_location = 1,
+                                  github_location){
       ## nhdplus DF ####
       nhdplus_df <- make_network_df(entity_df = self$nhd_df,
                                     entity_type = "nhdplus",
                                     consumption_df = NULL)
       
       ## Foundation data ####
-      found_sf <- process_foundation(onedrive_location, conn_ODS)
+      found_sf <- process_foundation(onedrive_location, conn_ODS, github_location)
       
       ## Intakes ####
       #Find intakes within the NF Shenandoah
