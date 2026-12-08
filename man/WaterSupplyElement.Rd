@@ -46,12 +46,23 @@ WatershedModelNode
 \section{Super class}{
 \code{\link[hydrotools:ModelElementBase]{ModelElementBase}} -> \code{WaterSupplyElement}
 }
+\section{Public fields}{
+  \if{html}{\out{<div class="r6-fields">}}
+  \describe{
+    \item{\code{OMFacility}}{The OMFacility object to represent this facility}
+  }
+  \if{html}{\out{</div>}}
+}
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-WaterSupplyElement-initialize}{\code{WaterSupplyElement$new()}}
     \item \href{#method-WaterSupplyElement-get_runoff_elids}{\code{WaterSupplyElement$get_runoff_elids()}}
     \item \href{#method-WaterSupplyElement-nearest_gage}{\code{WaterSupplyElement$nearest_gage()}}
+    \item \href{#method-WaterSupplyElement-set_common_demand}{\code{WaterSupplyElement$set_common_demand()}}
+    \item \href{#method-WaterSupplyElement-set_gwsw_fracs}{\code{WaterSupplyElement$set_gwsw_fracs()}}
+    \item \href{#method-WaterSupplyElement-set_historic}{\code{WaterSupplyElement$set_historic()}}
+    \item \href{#method-WaterSupplyElement-calc_consumtpion}{\code{WaterSupplyElement$calc_consumtpion()}}
     \item \href{#method-WaterSupplyElement-render_cia_detailed}{\code{WaterSupplyElement$render_cia_detailed()}}
     \item \href{#method-WaterSupplyElement-render_cia_brief}{\code{WaterSupplyElement$render_cia_brief()}}
     \item \href{#method-WaterSupplyElement-clone}{\code{WaterSupplyElement$clone()}}
@@ -147,6 +158,130 @@ area
   }
   \subsection{Returns}{
     data frame with the closest gage
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-WaterSupplyElement-set_common_demand"></a>}}
+\if{latex}{\out{\hypertarget{method-WaterSupplyElement-set_common_demand}{}}}
+\subsection{\code{WaterSupplyElement$set_common_demand()}}{
+  Set fac_current_mgy and current_mgy model properties using
+foundation data. fac_current_mgy represents the five year average usage
+of the facility, and current_mgy represent the five year average usage
+of the measuring point in the model. The facility usage may be used for
+both properties by leaving mp_hydroid as NULL
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{WaterSupplyElement$set_common_demand(mp_hydroid)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{mp_hydroid}}{Numeric or NULL. If NULL, facility level data is used
+to set model parameters. If numeric, withdrawals for that measuring point
+are used to populate model parameters assuming its a valid measuring
+point on that facility}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A list containing the model properties fac_current_mgy and
+current_mgy as RomProperties, now with newly set propvalues.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-WaterSupplyElement-set_gwsw_fracs"></a>}}
+\if{latex}{\out{\hypertarget{method-WaterSupplyElement-set_gwsw_fracs}{}}}
+\subsection{\code{WaterSupplyElement$set_gwsw_fracs()}}{
+  Set sw_frac and gw_frac using the facility feature
+properties which are updated on an annual basis with the foundation
+data
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{WaterSupplyElement$set_gwsw_fracs()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A list containing the model properties sw_frac and
+gw_frac as RomProperties, now with newly set propvalues.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-WaterSupplyElement-set_historic"></a>}}
+\if{latex}{\out{\hypertarget{method-WaterSupplyElement-set_historic}{}}}
+\subsection{\code{WaterSupplyElement$set_historic()}}{
+  Set historic_annual and historic_monthly_pct model
+properties using foundation data for the facility (by leaving
+mp_hydroid as NULL) or a given measuring point of the facility.
+historic_annual is simply set to be a data.frame of annual useage and
+historic_monthly_pct is set to the average usage each month compared to
+annual use over the course of startYear - endYear. The set properties
+are returned.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{WaterSupplyElement$set_historic(
+  mp_hydroid,
+  startYear,
+  endYear,
+  onedrive_location = onedrive_location
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{mp_hydroid}}{Numeric or NULL. If NULL, facility level data is used
+to set model parameters unless more than one measuring point exists. If
+numeric, withdrawals for that measuring point are used to populate model
+parameters}
+      \item{\code{startYear}}{Numeric. The start of the analysis e.g. the first year
+to include when calculating historic percentage use, typically done
+over a five year period}
+      \item{\code{endYear}}{Numeric. The end of the analysis e.g. the final year
+to include when calculating historic percentage use, typically done
+over a five year period}
+      \item{\code{onedrive_location}}{The relative location of the OWSPA folder, used
+to identify the location of the foundation datasets}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A list containing the model properties historic_annual and
+historic_monthly_pct as RomProperties, now with newly set propvalues.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-WaterSupplyElement-calc_consumtpion"></a>}}
+\if{latex}{\out{\hypertarget{method-WaterSupplyElement-calc_consumtpion}{}}}
+\subsection{\code{WaterSupplyElement$calc_consumtpion()}}{
+  Calculate consumption for the facility by using the winter
+base rate method described in the 2020 state water resources plan and as
+noted in https://github.com/HARPgroup/vahydro/issues/1419 or by comparing
+VPDES discharge DMRs for a selected outfall to the foundation water
+withdrawal data for this facility. Set the model property
+consumption_monthly with these values
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{WaterSupplyElement$calc_consumtpion(method = "wbr")}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{method}}{Character. "wbr" indicates that the winter base method
+should be used to calculate consumption as described in the 2020 State
+Water Resources Plan. 'VPDES' will compare to the user input VPDES
+permit and outfall(s)}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The consumption_monthly model property as a RomProperty, now
+updated with new values
   }
 }
 
