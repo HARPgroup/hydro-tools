@@ -114,6 +114,8 @@ This package is in active development.
 getting and analyzing foundation level data to support modelling and WSP
 efforts. This R6 object will support several new methods in `WaterSupplyElement`
 to make it easier to update models with up-to-date withdrawal information
+including `set_common_demand()`, `set_gwsw_fracs()`, `set_historic()`,
+`calc_consumtpion()`
 
 ### 1.2.12 12/02/2026
 1. Updated `get_json_model()` method on `ModelElementBase` to ensure json can be

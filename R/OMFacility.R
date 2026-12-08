@@ -61,7 +61,7 @@ OMFacility <- R6::R6Class(
       QC <- private$check_valid_facility()
       if(!QC){
         message("This facility is not in the foundation data at ", onedrive_location)
-        return(NULL)
+        return(NA)
       }else{
         self$get_facility_data()
       }
@@ -76,10 +76,31 @@ OMFacility <- R6::R6Class(
       foundDat <- read.csv(paste0(onedrive_location,"/OWS/foundation_datasets/awrr/foundation_dataset_mgy.csv"))
       
       #Find only data for this facility
-      mo_foundDat <- mo_foundDat[mo_foundDat$facility_hydroid == self$hydroid &
-                                   !is.na(mo_foundDat$facility_hydroid),]
       foundDat <- foundDat[foundDat$facility_hydroid == self$hydroid & 
-                             !is.na(foundDat$facility_hydroid),]
+                             !is.na(foundDat$facility_hydroid),] |> 
+        tidyr::pivot_longer(
+          dplyr::matches("X[0-9]+"),
+          values_to = "wd_mgy",
+          names_to = "year") |> 
+        dplyr::mutate(year = as.numeric(gsub("X","",year))) |> 
+        as.data.frame()
+
+      #Repeat using monthly foundation data
+      mo_foundDat <- mo_foundDat[mo_foundDat$facility_hydroid == self$hydroid &
+                                   !is.na(mo_foundDat$facility_hydroid),] |> 
+        #Pivot longer using all month_year columns
+        tidyr::pivot_longer(
+          dplyr::matches("[A-Za-z]{3}_[0-9]{4}"),
+          values_to = "wd_mg",
+          names_to = "time") |> 
+        #Create a numeric year and character month col
+        dplyr::mutate(mo = gsub("_.*","",time),
+                      year = as.numeric(gsub("[A-Za-z]*_","",time))) |> 
+        #Convert the monthly abbreviations to numbers e.g. Jan = 1
+        dplyr::mutate(month = match(mo, month.abb)) |> 
+        dplyr::select(-mo,-time) |>
+        dplyr::arrange(month) |> 
+        as.data.frame()
       
       #Store on self
       self$foundation_monthly <- mo_foundDat
@@ -101,22 +122,15 @@ OMFacility <- R6::R6Class(
       #MG
       facility_monthly <- self$foundation_monthly |> 
         #Filter for only the surface intake
-        tidyr::pivot_longer(
-          dplyr::matches("[A-Za-z]{3}_[0-9]{4}"),
-          values_to = "wd_mg",
-          names_to = "time") |> 
-        #Get the total withdrawal for the facility
         dplyr::group_by(
           facility_hydroid, CEDS_Facility_Id, Facility,
-          Facility_Status, time
+          Facility_Status, month, year
         ) |> 
         dplyr::summarize(wd_mg = sum(wd_mg, na.rm = TRUE)) |> 
         as.data.frame()
       
       #Annual summary of withdrawals at the facility level
       facility_annual <- facility_monthly |> 
-        dplyr::mutate(mo = gsub("_.*","",time),
-                      year = gsub("[A-Za-z]*_","",time)) |> 
         dplyr::group_by(year) |> 
         dplyr::summarize(wd_mgy = sum(wd_mg)) |> 
         as.data.frame()
@@ -134,33 +148,44 @@ OMFacility <- R6::R6Class(
     },
     #' @description Calculate the facility use percentage for each month over a
     #'   given year range.
+    #' @param mp_hydroid Numeric or NULL. If NULL, facility level data is used
+    #'   to set model parameters. If numeric, withdrawals for that measuring
+    #'   point are used to populate model parameters if it exists
     #' @param startYear Numeric. The first year to be included in the analysis
     #' @param endYear Numeric. The end year to be included in the analysis
     #' @return A data frame indicating the average percent of annual use over
     #'   the input time span
     calc_historic_percentatge = function(
-    startYear = lubridate::year(Sys.Date()) - 5, 
-    endYear = lubridate::year(Sys.Date()) - 1
+      mp_hydroid = NULL,
+      startYear = lubridate::year(Sys.Date()) - 5, 
+      endYear = lubridate::year(Sys.Date()) - 1
     ){
+      if(is.null(mp_hydroid)){
+        dataToSum <- self$facility_monthly
+        annualData <- self$facility_annual
+      }else{
+        dataToSum <- self$foundation_monthly[self$foundation_monthly$MP_Hydroid == mp_hydroid,]
+        annualData <- self$foundation_annual[self$foundation_annual$MP_Hydroid == mp_hydroid,]
+        if(nrow(dataToSum) == 0){
+          stop("No data was found for this mp_hydroid, confirm input.")
+        }
+      }
+      
       #Get the summary of use per month over the past X years
-      mo_summary <- self$facility_monthly |> 
-        dplyr::mutate(mo = gsub("_.*","",time),
-                      year = gsub("[A-Za-z]*_","",time)) |> 
+      mo_summary <- dataToSum |> 
         #Join in the annual withdrawal to find the percentage use by month
-        dplyr::inner_join(self$facility_annual |> 
+        dplyr::inner_join(annualData |> 
                             dplyr::filter(
                               year <= endYear & 
                                 year >= startYear),
                           by = 'year') |> 
         dplyr::mutate(historic_pct = wd_mg / wd_mgy) |> 
         #Get the mean use across the years of interest
-        dplyr::group_by(mo) |> 
+        dplyr::group_by(month) |> 
         dplyr::summarize(mo_frac = mean(historic_pct,na.rm = TRUE)) |> 
         #Convert the monthly abbreviations to numbers e.g. Jan = 1
-        dplyr::mutate(mo_num = match(mo, month.abb)) |> 
-        dplyr::select(-mo) |>
-        dplyr::select(mo_num,mo_frac) |> 
-        dplyr::arrange(mo_num) |> 
+        dplyr::select(month,mo_frac) |> 
+        dplyr::arrange(month) |> 
         as.data.frame()
       
       return(mo_summary)

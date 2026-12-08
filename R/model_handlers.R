@@ -726,8 +726,8 @@ WaterSupplyElement <- R6Class(
   "WaterSupplyElement",
   inherit = ModelElementBase,
   public = list(
-    #' @field OMFeature The OMFeature object to represent this facility
-    OMFeature = NA,
+    #' @field OMFacility The OMFacility object to represent this facility
+    OMFacility = NA,
     #' @description
     #' Initialize a WaterSupplyElement() instance, returning an R6 object that
     #' is now populated with model data in its fields through queries of the
@@ -785,25 +785,209 @@ WaterSupplyElement <- R6Class(
                         watershed_json = self$get_json_model(),
                         ds = self$ds)
     },
-    #' @description Coming Soon!!!
-    set_common_demand = function(){
+    #' @description Set fac_current_mgy and current_mgy model properties using
+    #'   foundation data. fac_current_mgy represents the five year average usage
+    #'   of the facility, and current_mgy represent the five year average usage
+    #'   of the measuring point in the model. The facility usage may be used for
+    #'   both properties by leaving mp_hydroid as NULL
+    #' @param mp_hydroid Numeric or NULL. If NULL, facility level data is used
+    #' to set model parameters. If numeric, withdrawals for that measuring point
+    #' are used to populate model parameters assuming its a valid measuring
+    #' point on that facility
+    #' @return A list containing the model properties fac_current_mgy and
+    #'   current_mgy as RomProperties, now with newly set propvalues.
+    set_common_demand = function(mp_hydroid){
+      #Set facility five year average using the data set on the facility feature
+      wd_current_mgy <- self$feature$get_prop("wd_current_mgy")$propvalue
+      fac_current_mgy <- self$prop$set_prop("fac_current_mgy", wd_current_mgy)
       
+      #Set the MP five year average using the data set on the MP feature
+      if(is.null(mp_hydroid)){
+        #If no MP propvided, use the facility
+        mp_use <- wd_current_mgy
+        
+      }else{
+        #Find the measuring point
+        mp_feature <- RomFeature$new(
+          ds, 
+          config = list(hydroid = mp_hydroid), 
+          TRUE)
+        #Verify measuring point is properly linked to parent
+        if(mp_feature$parent_id == self$hydroid &&
+           mp_feature$bundle == "intake"){
+          #Set current measuring point useage
+          mp_use <- mp_feature$get_prop("wd_current_mgy")$propvalue
+          
+        }else{
+          stop("No valid MP found using the provided hydroid on feature ",self$hydroid)
+        }
+      }
+      #Set MP use
+      current_mgy <- self$prop$set_prop("current_mgy", mp_use)
+      
+      message("fac_current_mgy set to ",wd_current_mgy, "MGY")
+      message("current_mgy set to ",mp_use," MGY")
+      
+      return(
+        list(
+          current_mgy = current_mgy,
+          fac_current_mgy = fac_current_mgy
+        )
+      )
     },
-    #' @description Coming Soon!!!
+    #' @description Set sw_frac and gw_frac using the facility feature
+    #'   properties which are updated on an annual basis with the foundation
+    #'   data
+    #' @return A list containing the model properties sw_frac and
+    #'   gw_frac as RomProperties, now with newly set propvalues.
     set_gwsw_fracs = function(){
+      #Set groundwater and surface water fractions based on those of the
+      #facility
+      sw_frac <- self$prop$set_prop(
+        "sw_frac",
+        self$feature$get_prop("sw_frac")$propvalue
+      )
+      gw_frac <- self$prop$set_prop(
+        "gw_frac",
+        self$feature$get_prop("gw_frac")$propvalue
+      )
       
+      return(
+        list(
+          sw_frac,
+          gw_frac
+        )
+      )
     },
-    #' @description Coming Soon!!!
-    set_historic = function(){
+    #' @description Set historic_annual and historic_monthly_pct model
+    #'   properties using foundation data for the facility (by leaving
+    #'   mp_hydroid as NULL) or a given measuring point of the facility.
+    #'   historic_annual is simply set to be a data.frame of annual useage and
+    #'   historic_monthly_pct is set to the average usage each month compared to
+    #'   annual use over the course of startYear - endYear. The set properties
+    #'   are returned.
+    #' @param mp_hydroid Numeric or NULL. If NULL, facility level data is used
+    #' to set model parameters unless more than one measuring point exists. If
+    #' numeric, withdrawals for that measuring point are used to populate model
+    #' parameters
+    #' @param startYear Numeric. The start of the analysis e.g. the first year
+    #'   to include when calculating historic percentage use, typically done
+    #'   over a five year period
+    #' @param endYear Numeric. The end of the analysis e.g. the final year
+    #'   to include when calculating historic percentage use, typically done
+    #'   over a five year period
+    #' @param onedrive_location The relative location of the OWSPA folder, used
+    #'   to identify the location of the foundation datasets
+    #' @return A list containing the model properties historic_annual and
+    #'   historic_monthly_pct as RomProperties, now with newly set propvalues.
+    set_historic = function(mp_hydroid, startYear, endYear, 
+                            onedrive_location = onedrive_location){
+      ## OMFacility Init ####
+      #If the OMFacility has not been populated, create it
+      if(!inherits(self$OMFacility, "OMFacility")){
+        self$OMFacility <- OMFacility$new(hydroid = self$hydroid,
+                                          onedrive_location = onedrive_location)
+      }
+      if(!inherits(self$OMFacility,"OMFacility")){
+        stop("Non-facility data detected, double check this instance's feature")
+      }
       
+      ## Get MP Data ####
+      #Cannot function if user does not specify MP hydroid and the facility has
+      #multiple
+      if(
+        is.null(mp_hydroid) &&
+         length(unique(self$OMFacility$foundation_annual$MP_Hydroid)) > 1){
+        stop("This facility has more than one measuring point - please specify
+        the MP hydroid to proceed")
+      }else if(is.null(mp_hydroid)){
+        mp_data <- self$OMFacility$facility_annual
+      }else{
+        mp_data <- self$OMFacility$foundation_annual[
+          self$OMFacility$foundation_annual$MP_Hydroid == mp_hydroid,
+          c("year", "wd_mgy")
+        ]
+      }
+      
+      #Historic use percentages
+      his_pctg <- self$OMFacility$calc_historic_percentatge(
+        mp_hydroid = mp_hydroid, startYear = startYear, endYear = endYear
+      )
+      
+      
+      ## Set values ####
+      ### Historic Annual ####
+      #Set the historic_annual to be up to date to current foundation:
+      historic_annual <- self$prop$get_prop("historic_annual")
+      newHistoric <- data.frame(
+        c('thisyear',mp_data$year),
+        c('total_mg',mp_data$wd_mgy)
+      )
+      names(newHistoric) <- NULL
+      historic_annual$data_matrix <- newHistoric
+      historic_annual$save(TRUE)
+      
+      ### Historic Pctg ####
+      #Now update the historic percentages:
+      historic_monthly_pct <- self$prop$get_prop('historic_monthly_pct')
+      #Add the names as the first row as expected by model:
+      mo_summary <- rbind(names(his_pctg),his_pctg)
+      names(mo_summary) <- NULL
+      historic_monthly_pct$data_matrix <- mo_summary
+      historic_monthly_pct$save(TRUE)
+      
+      return(
+        historic_annual = historic_annual,
+        historic_monthly_pct = historic_monthly_pct
+      )
     },
-    #' @description Coming Soon!!!
+    #' @description Calculate consumption for the facility by using the winter
+    #'   base rate method described in the 2020 state water resources plan and as
+    #'   noted in https://github.com/HARPgroup/vahydro/issues/1419 or by comparing
+    #'   VPDES discharge DMRs for a selected outfall to the foundation water
+    #'   withdrawal data for this facility. Set the model property
+    #'   consumption_monthly with these values
     #' @param method Character. "wbr" indicates that the winter base method
     #'   should be used to calculate consumption as described in the 2020 State
     #'   Water Resources Plan. 'VPDES' will compare to the user input VPDES
     #'   permit and outfall(s)
+    #' @return The consumption_monthly model property as a RomProperty, now
+    #'   updated with new values
     calc_consumtpion = function(method = "wbr"){
       
+      if(method == "wbr"){
+        # Calculate using Winter Base Rate method:
+        # get fraction of annual from February
+        historic_monthly_pct <- pdm_model$get_prop('historic_monthly_pct')
+        consumption_monthly <- pdm_model$get_prop('consumption_monthly')
+        pct_matrix <- historic_monthly_pct$data_matrix[-1,]
+        Ff <- as.numeric(pct_matrix[2,2])
+        
+        for (i in 1:nrow(pct_matrix)) {
+          wr <- pct_matrix[i,]
+          Fx <- as.numeric(wr[2])
+          # set defaults
+          consumption_monthly$data_matrix[i,2] <- 0.0
+          if (Ff == 0) {
+            cufrac <- 0.0
+          } else {
+            if (Fx > 0) {
+              # if this month has non-zero withdrawal we calculate CU
+              cufrac <- (1.0 - ( (lubridate::days_in_month(i) * Ff) / (28 * Fx) ))
+              if (cufrac < 0) {
+                cufrac <- 0.0
+              }
+            } else {
+              cufrac <- 0.0
+            }
+          }
+          consumption_monthly$data_matrix[i,2] <- cufrac
+          message(paste("Mo frac:", i, pct_matrix[i,2], Ff, Fx, "=", cufrac))
+        }
+        consumption_monthly$save(TRUE)
+      }
+      
+      return(consumption_monthly)
     },
     #' @description Coming Soon!!!
     #'   Render the detailed CIA R markdown with basic parameters set

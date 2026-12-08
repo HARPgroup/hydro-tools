@@ -55,7 +55,7 @@ Collate:
     'CEDSFacility.R'
     'CEDSPermit.R'
     'DFLOW_xQy.R'
-    'OMFeature.R'
+    'OMFacility.R'
     'RomAdminFeature.R'
     'RomDataGroup.R'
     'RomDataSource.R'
