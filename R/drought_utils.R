@@ -346,6 +346,11 @@ auto_forecast_cs <- function(
 #'  minimum values in the user dates of interest
 #'@param date_col The field containing date values that contain the date
 #'  indexing
+#'@param method Either "minimum" or "percentile" method. The "minimum" method 
+#'  will select a start date at the minimum flow value in the selected date 
+#'  range. The "percentile" method will calculate the monthly percentile for 
+#'  each day in the selected date range and choosing a start date at the lowest
+#'  percentile.
 #'@return A Date representing the adjusted start date, which may be identical to
 #'  start_date
 #'@examples \dontrun{
@@ -357,28 +362,32 @@ auto_forecast_cs <- function(
 #'                       adjust_start_date = 30,
 #'                       gage_data = gage_obj$gage_data,
 #'                       flow_col = gage_obj$flow_col,
-#'                       date_col = gage_obj$date_col)
+#'                       date_col = gage_obj$date_col,
+#'                       method = "minimum")
 #'bf_forecast_start_date(start_date = "2002-08-01",
 #'                       adjust_start_date = c("2002-05-01","2002-07-01"),
 #'                       gage_data = gage_obj$gage_data,
 #'                       flow_col = gage_obj$flow_col,
-#'                       date_col = gage_obj$date_col)
+#'                       date_col = gage_obj$date_col,
+#'                       method = "percentile")
 #'}
 #'@export bf_forecast_start_date
 bf_forecast_start_date <- function(start_date,
                                    adjust_start_date,
                                    gage_data,
-                                   flow_col = "value", date_col = "time"){
+                                   flow_col = "value", date_col = "time",
+                                   method = c("percentile", "minimum")){
   #Default value is to keep user input start date
   new_start_date <- start_date
   adjust_error <- FALSE
+  method <- match.arg(method)
   
   #adjust_start_date is either a single length numeric or a character/date
-  #vector of length 2
-  if(is.numeric(adjust_start_date) & length(adjust_start_date) == 1){
+  #vector of length 2 and method is set to "minimum"
+  if(is.numeric(adjust_start_date) && (length(adjust_start_date) == 1) && method == "minimum"){
     #Identify the lowest flow within the past 30 rows of data and begin forecast
     #from that low point
-    date_range <- seq.Date(as.Date(start_date) - adjust_start_date, start_date,
+    date_range <- seq.Date(as.Date(start_date) - adjust_start_date, as.Date(start_date),
                            by = 1)
     gage_date_range <- gage_data[gage_data[,date_col] <= max(date_range) &
                                    gage_data[,date_col] >= min(date_range),]
@@ -388,12 +397,30 @@ bf_forecast_start_date <- function(start_date,
       #Adjusted start date
       new_start_date <- max(gage_date_range[gage_date_range[,flow_col] == Q0, date_col])
     }
+  
+  #adjust_start_date is either a single length numeric or a character/date
+  #vector of length 2 and method is set to "percentile"
+  }else if(is.numeric(adjust_start_date) && (length(adjust_start_date) == 1) && method == "percentile"){
+    #Identify the lowest flow within the past 30 rows of data and begin forecast
+    #from that low point
+    date_range <- seq.Date(as.Date(start_date) - adjust_start_date, as.Date(start_date),
+                           by = 1)
+    #Create percentile column
+    gage_data$percentile <- gage_obj$calculate_value_percentile(gage_data$value, gage_data$time, percentile_agg = "month")
     
+    gage_date_range <- gage_data[gage_data[,date_col] <= max(date_range) &
+                                   gage_data[,date_col] >= min(date_range),]
+    if(nrow(gage_date_range) > 0){
+      #Minimum percentile flow during period
+      Q0 <- min(gage_date_range[,"percentile"], na.rm = TRUE)
+      #Adjusted start date
+      new_start_date <- max(gage_date_range[gage_date_range[,"percentile"] == Q0, date_col])
+    }
     
   }else if( (lubridate::is.Date(adjust_start_date) | is.character(adjust_start_date)) &&
-            length(adjust_start_date) == 2){
+            length(adjust_start_date) == 2 & method == "minimum"){
     #Find a start date in the range provided by the user assuming a date
-    #vector provided
+    #vector provided and method is set to "minimum"
     date_range <- tryCatch(as.Date(adjust_start_date),error = function(e) NULL)
     if(is.null(date_range) || any(is.na(date_range))){
       adjust_error <- TRUE
@@ -406,6 +433,30 @@ bf_forecast_start_date <- function(start_date,
         Q0 <- min(gage_date_range[,flow_col], na.rm = TRUE)
         #Adjusted start date
         new_start_date <- max(gage_date_range[gage_date_range[,flow_col] == Q0, date_col], na.rm = TRUE)
+      }
+      
+    }
+    
+  }else if( (lubridate::is.Date(adjust_start_date) | is.character(adjust_start_date)) &&
+            length(adjust_start_date) == 2 && method == "percentile"){
+    #Find a start date in the range provided by the user assuming a date
+    #vector provided and method is set to "percentile"
+    date_range <- tryCatch(as.Date(adjust_start_date),error = function(e) NULL)
+    if(is.null(date_range) || any(is.na(date_range))){
+      adjust_error <- TRUE
+    }else{
+      #Create percentile column
+      gage_data$percentile <- gage_obj$calculate_value_percentile(gage_data$value, gage_data$time, percentile_agg = "month")
+      
+      #Identify the lowest monthly percentile flow within the provided range
+      gage_date_range <- gage_data[gage_data[,date_col] <= max(date_range) &
+                                     gage_data[,date_col] >= min(date_range),]
+      
+      if(nrow(gage_date_range) > 0){
+        #Minimum percentile during period
+        Q0 <- min(gage_date_range[,"percentile"], na.rm = TRUE)
+        #Adjusted start date
+        new_start_date <- max(gage_date_range[gage_date_range[,"percentile"] == Q0, date_col], na.rm = TRUE)
       }
       
     }
