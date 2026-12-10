@@ -41,10 +41,10 @@ process_foundation <- function(onedrive_location, conn_ODS, github_location){
       pre_2007_MGY = NA
     ) |> 
     dplyr::select(
-      MP_CEDSid, MP_Hydroid, MP_Name, facility_hydroid,Source_Type,
-      Facility, Facility_Status, Permit_Classification,
-      Exempt_Status, Existing_Intake_Capacity, 
-      RFI_Intake_Capacity, pre_89_MGY, pre_2007_MGY
+      "MP_CEDSid", "MP_Hydroid", "MP_Name", "facility_hydroid","Source_Type",
+      "Facility", "Facility_Status", "Permit_Classification",
+      "Exempt_Status", "Existing_Intake_Capacity", 
+      "RFI_Intake_Capacity", "pre_89_MGY", "pre_2007_MGY"
     ) |> 
     as.data.frame()
   
@@ -59,14 +59,14 @@ process_foundation <- function(onedrive_location, conn_ODS, github_location){
     dplyr::left_join(
       by = "MP_CEDSid",
       foundation |> 
-        dplyr::select(.data$MP_CEDSid, .data$fiveyr_avg_mgd, 
-                      .data$permit_limit_mgd, .data$Longitude, .data$Latitude)
+        dplyr::select("MP_CEDSid", "fiveyr_avg_mgd", 
+                      "permit_limit_mgd", "Longitude", "Latitude")
     ) |> 
     dplyr::filter(!is.na(.data$Longitude) & !is.na(.data$Latitude)) |> 
     dplyr::mutate(
       wkt = paste0('POINT (',.data$Longitude,' ', .data$Latitude,')')
     ) |> 
-    dplyr::select(-Longitude, -Latitude)
+    dplyr::select(-"Longitude", -"Latitude")
   
   out_sf <- sf::st_as_sf(data_out, wkt = "wkt", crs = 4326)
   
