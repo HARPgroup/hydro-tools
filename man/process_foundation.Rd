@@ -4,12 +4,14 @@
 \alias{process_foundation}
 \title{process_foundation}
 \usage{
-process_foundation(onedrive_location, conn_ODS)
+process_foundation(onedrive_location, conn_ODS, github_location)
 }
 \arguments{
 \item{onedrive_location}{Character, location of OneDrive}
 
 \item{conn_ODS}{Pool, connection to ODS}
+
+\item{github_location}{Character, location of github OWS repos locally}
 }
 \value{
 a simple feature sf of foundation intakes with averages and exemption
@@ -17,5 +19,5 @@ information
 }
 \description{
 Process foundation data to get intake capacity and facility
-classification
+Exempt_Status
 }

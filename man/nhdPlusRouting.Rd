@@ -214,7 +214,8 @@ capacity, or pre-1989 values
     \preformatted{nhdPlusRouting$get_intake_wshd_df(
   onedrive_location,
   conn_ODS,
-  default_ps_location = 1
+  default_ps_location = 1,
+  github_location
 )}
     \if{html}{\out{</div>}}
   }
@@ -226,6 +227,8 @@ that should hold relevant foundation data}
       \item{\code{conn_ODS}}{Pool database connection to the ODS data base.}
       \item{\code{default_ps_location}}{Integer. Default 1 (next downstream segment).
 How many segments downstream should point sources be returned?}
+      \item{\code{github_location}}{Character. The location of the users OWS github
+repos}
     }
     \if{html}{\out{</div>}}
   }

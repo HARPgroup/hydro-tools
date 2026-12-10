@@ -1,6 +1,6 @@
 #'@title process_foundation
 #'@description Process foundation data to get intake capacity and facility
-#'  classification
+#'  Exempt_Status
 #' @importFrom rlang .data
 #'@param onedrive_location Character, location of OneDrive
 #'@param conn_ODS Pool, connection to ODS
@@ -18,32 +18,59 @@ process_foundation <- function(onedrive_location, conn_ODS, github_location){
   
   all_intake_info <- utils::read.csv(paste0(github_location,"\\vahydro\\R\\drought\\data\\all_intake_info.csv")) |>
     dplyr::filter(
-      MP_Status != "Abandoned" &
-        Facility_Status != "Abandoned" &
-        Use_Type != "Hydroelectric Power"
+      .data$MP_Status != "Abandoned" &
+        .data$Facility_Status != "Abandoned" &
+        .data$Use_Type != "Hydroelectric Power"
     ) |> 
+    dplyr::mutate(Source_Type = "Surface Water") |> 
     #PLACEHOLDER: This is an unsophisticated way to remove MPs that have
     #multiple models when joining by riverseg, a clear indication of model error
-    dplyr::filter(duplicated(MP_CEDSid))
+    dplyr::filter(!duplicated(.data$MP_CEDSid))
+  
+  all_intake_info$RFI_Intake_Capacity[all_intake_info$RFI_Intake_Capacity == "Reported no longer in existance"] <- 0
+  all_intake_info$pre_89_MGY[all_intake_info$RFI_Intake_Capacity == "Reported no longer in existance"] <- 0
+  all_intake_info$RFI_Intake_Capacity <- as.numeric(all_intake_info$RFI_Intake_Capacity)
+  #Groundwater withdrawals
+  foundation_gw <- foundation |> 
+    dplyr::filter(foundation$Source_Type == "Groundwater") |>
+    dplyr::mutate(
+      Exempt_Status = "NPNE",
+      Existing_Intake_Capacity = NA,
+      RFI_Intake_Capacity = NA,
+      pre_89_MGY = NA,
+      pre_2007_MGY = NA
+    ) |> 
+    dplyr::select(
+      "MP_CEDSid", "MP_Hydroid", "MP_Name", "facility_hydroid","Source_Type",
+      "Facility", "Facility_Status", "Permit_Classification",
+      "Exempt_Status", "Existing_Intake_Capacity", 
+      "RFI_Intake_Capacity", "pre_89_MGY", "pre_2007_MGY"
+    ) |> 
+    as.data.frame()
   
   #Join foundation and simplify dataset
   data_out <- all_intake_info[
     , c("MP_CEDSid", "MP_Hydroid", "MP_Name", "facility_hydroid", "Facility", 
-    "Facility_Status", "Permit_Classification", "Exempt_Status",
-    "Existing_Intake_Capacity", "RFI_Intake_Capacity", "pre_89_MGY")
+    "Source_Type","Facility_Status", "Permit_Classification", "Exempt_Status",
+    "Existing_Intake_Capacity", "RFI_Intake_Capacity", "pre_89_MGY", "pre_2007_MGY")
   ] |> 
+    as.data.frame() |> 
+    rbind(foundation_gw) |> 
     dplyr::left_join(
       by = "MP_CEDSid",
       foundation |> 
-        dplyr::select(MP_CEDSid, fiveyr_avg_mgd, permit_limit_mgd, Longitude, Latitude)
+        dplyr::select("MP_CEDSid", "fiveyr_avg_mgd", 
+                      "permit_limit_mgd", "Longitude", "Latitude")
     ) |> 
-    dplyr::filter(!is.na(Longitude) & !is.na(Latitude)) |> 
-    dplyr::mutate(wkt = paste0('POINT (',Longitude,' ', Latitude,')')) |> 
-    dplyr::select(-Longitude, -Latitude)
+    dplyr::filter(!is.na(.data$Longitude) & !is.na(.data$Latitude)) |> 
+    dplyr::mutate(
+      wkt = paste0('POINT (',.data$Longitude,' ', .data$Latitude,')')
+    ) |> 
+    dplyr::select(-"Longitude", -"Latitude")
   
   out_sf <- sf::st_as_sf(data_out, wkt = "wkt", crs = 4326)
   
-  return(found_sf)
+  return(out_sf)
 }
 
 #'@title get_consumption
@@ -163,9 +190,12 @@ make_network_df <- function(entity_df, entity_type = "wd",
         )
       ) |> 
       dplyr::mutate(
-        classification = NA,
+        Exempt_Status = NA,
         consumption_frac = NA,
-        fiveyr_avg_mgd = NA, intake_capacity = NA, pre1989 = NA, permit_limit_mgd = NA,
+        fiveyr_avg_mgd = NA, 
+        Source_Type = NA,
+        Existing_Intake_Capacity = NA, RFI_Intake_Capacity = NA,
+        pre_89_MGY = NA, permit_limit_mgd = NA, pre_2007_MGY = NA,
         object_class = "nhdplus"
       )
   }else{
@@ -204,9 +234,11 @@ make_network_df <- function(entity_df, entity_type = "wd",
           "AreaSqKM", "TotDASqKM", 
           "feat_hydroid", "feat_hydrocode",
           "nhd_Qbaseline",
-          "classification",
+          "Exempt_Status","Source_Type",
           "consumption_frac",
-          "fiveyr_avg_mgd", "intake_capacity", "pre1989", "permit_limit_mgd"
+          "fiveyr_avg_mgd", 
+          "Existing_Intake_Capacity", "RFI_Intake_Capacity",
+          "pre_89_MGY", "pre_2007_MGY", "permit_limit_mgd"
         )
       )
     )

@@ -394,9 +394,10 @@ nhdPlusRouting <- R6::R6Class(
       )
       
       ### WD Return DF ####
-      facility_wd_df <- make_network_df(entity_df = all_intakes,
-                                        entity_type = "wd",
-                                        consumption_df = NULL)
+      facility_wd_df <- make_network_df(
+        entity_df = all_intakes,
+        entity_type = "wd",
+        consumption_df = NULL)
       
       ## PS ####
       ### Consumption ####
