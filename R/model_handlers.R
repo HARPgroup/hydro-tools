@@ -937,8 +937,10 @@ WaterSupplyElement <- R6Class(
       historic_monthly_pct$save(TRUE)
       
       return(
-        historic_annual = historic_annual,
-        historic_monthly_pct = historic_monthly_pct
+        list(
+          historic_annual = historic_annual,
+          historic_monthly_pct = historic_monthly_pct
+        )
       )
     },
     #' @description Calculate consumption for the facility by using the winter
